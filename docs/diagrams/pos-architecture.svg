@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pos-architecture-title pos-architecture-desc" id="pos-architecture-root">
+        <title id="pos-architecture-title">POS inventory system architecture</title>
+        <desc id="pos-architecture-desc">Architecture diagram showing a browser loading the GitHub Pages frontend and reaching the private api.php and MySQL database through a Cloudflare tunnel pool, with an offline queue for edits made while the API is unreachable.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #pos-architecture-root { --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #pos-architecture-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #pos-architecture-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#pos-architecture-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="pos-architecture-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="pos-architecture-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="pos-architecture-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- Zones: painted before arrows and nodes -->
+        <rect x="24" y="88" width="160" height="244" rx="8"
+              fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="64" y="92" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="104" y="101" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.14em">CLIENT DEVICE</text>
+
+        <rect x="608" y="88" width="336" height="124" rx="8"
+              fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+        <rect x="734" y="92" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="776" y="101" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.14em">PRIVATE SERVER</text>
+
+        <!-- Arrows: behind boxes -->
+        <line x1="160" y1="152" x2="216" y2="152" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#pos-architecture-arrow-link)"/>
+        <line x1="360" y1="152" x2="416" y2="152" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#pos-architecture-arrow-link)"/>
+        <line x1="568" y1="152" x2="624" y2="152" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#pos-architecture-arrow-link)"/>
+        <line x1="776" y1="152" x2="824" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#pos-architecture-arrow)"/>
+        <path d="M 288,188 V 204 Q 288,212 280,212 H 108 Q 100,212 100,220 V 244"
+              fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#pos-architecture-arrow)"/>
+
+        <!-- Arrow labels: masked, 6-10px clear of the stroke -->
+        <rect x="576" y="132" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="590" y="141" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">API</text>
+
+        <rect x="790" y="132" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="804" y="141" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">SQL</text>
+
+        <rect x="110" y="194" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="134" y="203" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">OFFLINE</text>
+
+        <!-- Node: Browser -->
+        <rect x="40" y="116" width="120" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="116" width="120" height="72" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <rect x="48" y="124" width="28" height="12" rx="2" fill="none" stroke="#5a6580" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="62" y="133" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+        <text x="100" y="154" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Browser</text>
+        <text x="100" y="170" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">4 roles · device</text>
+
+        <!-- Node: GitHub Pages -->
+        <rect x="216" y="116" width="144" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="216" y="116" width="144" height="72" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <rect x="224" y="124" width="36" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.22"/>
+        <text x="242" y="133" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PAGES</text>
+        <text x="288" y="154" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GitHub Pages</text>
+        <text x="288" y="170" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">static app · docs/</text>
+
+        <!-- Node: Cloudflare -->
+        <rect x="416" y="116" width="152" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="416" y="116" width="152" height="72" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <rect x="424" y="124" width="32" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.22"/>
+        <text x="440" y="133" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EDGE</text>
+        <text x="492" y="154" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Cloudflare</text>
+        <text x="492" y="170" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">3-5 tunnels · failover</text>
+
+        <!-- Node: api.php (focal) -->
+        <rect x="624" y="116" width="152" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="624" y="116" width="152" height="72" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+        <rect x="632" y="124" width="28" height="12" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.50"/>
+        <text x="646" y="133" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="700" y="154" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">api.php</text>
+        <text x="700" y="170" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Apache · HMAC + role</text>
+
+        <!-- Node: MySQL -->
+        <rect x="824" y="116" width="112" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="824" y="116" width="112" height="72" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="832" y="124" width="24" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.50"/>
+        <text x="844" y="133" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+        <text x="880" y="154" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">MySQL</text>
+        <text x="880" y="170" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">pos_inventory</text>
+
+        <!-- Node: Offline queue -->
+        <rect x="40" y="244" width="120" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="244" width="120" height="64" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.20"/>
+        <rect x="48" y="252" width="36" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.18"/>
+        <text x="66" y="261" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ASYNC</text>
+        <text x="100" y="278" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Offline queue</text>
+        <text x="100" y="294" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">localStorage</text>
+
+        <!-- Annotation: fills the band under the private zone -->
+        <text x="624" y="252" fill="#4f5d75" font-size="14" font-family="'Instrument Serif', serif" font-style="italic">The public build carries no API URL.</text>
+        <text x="624" y="272" fill="#4f5d75" font-size="14" font-family="'Instrument Serif', serif" font-style="italic">A seed URL stores the tunnel list once.</text>
+
+        <!-- Legend strip -->
+        <line x1="40" y1="348" x2="920" y2="348" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+        <text x="40" y="364" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="40" y="372" width="14" height="10" rx="2" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <text x="60" y="381" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">User / input</text>
+
+        <rect x="168" y="372" width="14" height="10" rx="2" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="188" y="381" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">External</text>
+
+        <rect x="296" y="372" width="14" height="10" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+        <text x="316" y="381" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Focal / API</text>
+
+        <rect x="424" y="372" width="14" height="10" rx="2" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="444" y="381" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Store / DB</text>
+
+        <rect x="552" y="372" width="14" height="10" rx="2" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.20"/>
+        <text x="572" y="381" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Optional</text>
+
+        <line x1="680" y1="377" x2="708" y2="377" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#pos-architecture-arrow-link)"/>
+        <text x="716" y="381" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">HTTP</text>
+
+        <line x1="808" y1="377" x2="836" y2="377" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#pos-architecture-arrow)"/>
+        <text x="844" y="381" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Offline</text>
+      </svg>

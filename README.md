@@ -13,48 +13,9 @@ MySQL-backed POS and inventory system for a small food operation. The browser ap
 
 The functional flow has five stages: entry, delivery, frontend, API/server, and database. The same `api.php` and the same MySQL database are used in both local and live mode.
 
-```mermaid
-flowchart LR
-    subgraph ENTRY["1 Entry"]
-        U["User<br/>Superadmin · Client · Cashier · Inventory"]
-        A["Action<br/>login · POS checkout · add/edit · stock in · punch · schedules · reports"]
-        D["Device<br/>same-machine browser or another device over HTTPS"]
-        U --> A --> D
-    end
+![POS inventory system architecture](docs/diagrams/pos-architecture.png)
 
-    subgraph DELIVERY["2 Delivery"]
-        P["Static frontend<br/>localhost or GitHub Pages"]
-        S["Seed URL<br/>?r=...&api=URL list"]
-        T["Cloudflare tunnel pool, 3 by default (configurable up to 5)<br/>auto-fallback to next URL"]
-        D --> P
-        P --> S
-        S --> T
-    end
-
-    subgraph APP["3 Frontend"]
-        F["index.html + 00-99 JS modules<br/>boot · token · role-aware UI"]
-        Q["Offline queue<br/>localStorage"]
-        T --> F
-        F --> Q
-    end
-
-    subgraph SERVER["4 Server and API"]
-        X["XAMPP Apache<br/>started/repaired by private launchers"]
-        API["api.php router<br/>HMAC token · role checks · SQL actions"]
-        T --> X
-        Q -.->|reconnect| API
-        F -->|apiFetch + X-POS-Token| API
-        X --> API
-    end
-
-    subgraph DATA["5 Database"]
-        DB[("MySQL pos_inventory<br/>users · items · ingredients · customers<br/>transactions · audit_log · attendance · schedules")]
-    end
-
-    API -->|SELECT / INSERT / UPDATE / DELETE| DB
-    DB -->|bootstrap snapshot / rows| API
-    API -->|JSON ok:true or ok:false / 401| F
-```
+*Editable source: [`pos-architecture.html`](docs/diagrams/pos-architecture.html) · vector: [`pos-architecture.svg`](docs/diagrams/pos-architecture.svg).*
 
 Local mode serves both the frontend and the API through XAMPP. Live mode publishes only the static frontend to GitHub Pages; the browser reaches the private API through a short-lived Cloudflare tunnel. The public build has no embedded API URL.
 
