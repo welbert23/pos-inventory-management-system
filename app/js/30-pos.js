@@ -19,7 +19,7 @@ function renderPOS(){
         <div class="pos-search">
           <div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="posSearch" placeholder="Search menu..." value="${esc(posQ)}" oninput="posQ=this.value.toLowerCase();renderPOS()"></div>
         </div>
-        <div class="cat-row">${cats.map(c=>{const col=catColor(c),on=catFilter===c;return`<div class="cat-pill ${on?'active':''}" style="${on?`background:${col};color:#FFFDF5;`:''}" onclick="catFilter='${esc(c).replace(/'/g,"\\'")}';renderPOS()"><span class="cdot" style="background:${col}"></span>${esc(c)} <span class="cnt">${catCounts[c]||0}</span></div>`}).join('')}</div>
+        <div class="cat-row">${cats.map(c=>{const col=catColor(c),on=catFilter===c;return`<div class="cat-pill ${on?'active':''}" style="${on?`background:${col};color:#FFFDF5;`:''}" onclick="catFilter=${jsq(c)};renderPOS()"><span class="cdot" style="background:${col}"></span>${esc(c)} <span class="cnt">${catCounts[c]||0}</span></div>`}).join('')}</div>
         <div class="plist">${f.length?f.map(i=>{
           const col=catColor(i.category);
           return`<div class="pcard ${i.stock===0?'out':''}" onclick="${i.stock>0?`addCart('${i.id}')`:''}">
@@ -219,12 +219,12 @@ function showReceiptModal(t){
   const krows=t.items.map(i=>`<tr><td>${esc(i.name)}</td><td class="num">${i.qty}</td></tr>`).join('');
   const note=String(t.note||'').trim();
   const knote=note?`<div class="kc-note"><b>ORDER NOTE</b><div>${esc(note).replace(/\n/g,'<br>')}</div></div>`:`<div class="kc-note empty"><b>ORDER NOTE</b><div>—</div></div>`;
-  openModal(`<h3>${t.status==='cancelled'?'Voided Order':'Order Receipt'}</h3><div class="msub">${t.ref}</div>
+  openModal(`<h3>${t.status==='cancelled'?'Voided Order':'Order Receipt'}</h3><div class="msub">${esc(t.ref)}</div>
     <div class="receipt-wrap">
       <div><div class="receipt-caption">CUSTOMER RECEIPT</div>
         <div class="receipt" id="rcArea">
           <div class="rc"><b>POINT OF SALES &amp; INVENTORY MANAGEMENT SYSTEM</b><div>54 Barangay Mamatid Road, City of Cabuyao, Laguna</div><div>Tel: 0916 989 583</div></div>
-          <div style="font-size:10.5px;margin-bottom:6px"><div>Ref: <b>${t.ref}</b> &nbsp; ${fmtDT(t.date)}</div><div>Cashier: ${esc(cashierName(t,db))}</div><div>Order: ${esc(t.orderType||'Dine-in')}</div>${t.customer?`<div>Customer: ${esc(t.customer)}</div>`:''}${note?`<div>Order Note: ${esc(note)}</div>`:''}${t.status==='cancelled'?'<div style="color:#DC2626;font-weight:bold">VOIDED</div>':''}</div>
+          <div style="font-size:10.5px;margin-bottom:6px"><div>Ref: <b>${esc(t.ref)}</b> &nbsp; ${fmtDT(t.date)}</div><div>Cashier: ${esc(cashierName(t,db))}</div><div>Order: ${esc(t.orderType||'Dine-in')}</div>${t.customer?`<div>Customer: ${esc(t.customer)}</div>`:''}${note?`<div>Order Note: ${esc(note)}</div>`:''}${t.status==='cancelled'?'<div style="color:#DC2626;font-weight:bold">VOIDED</div>':''}</div>
           <table><tr><th style="text-align:left">Item</th><th>Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr>${rows}</table>
           <div class="tot"><div class="trow"><span>Subtotal</span><span>PHP ${money0(t.subtotal)}</span></div>${t.discount?`<div class="trow"><span>Discount</span><span>- PHP ${money0(t.discount)}</span></div>`:''}<div class="trow" style="font-weight:bold;font-size:12px"><span>TOTAL</span><span>PHP ${money0(t.total)}</span></div>${t.status==='completed'?`<div class="trow"><span>Cash</span><span>PHP ${money0(t.payment)}</span></div><div class="trow"><span>Change</span><span>PHP ${money0(t.change)}</span></div>`:''}</div>
           <div class="rc" style="border:none;padding-top:6px;margin-bottom:0"><div style="font-size:9px">Thank you for dining with us!</div></div>
@@ -232,7 +232,7 @@ function showReceiptModal(t){
       </div>
       <div><div class="receipt-caption">KITCHEN RECEIPT</div>
         <div class="receipt kitchen" id="kcArea">
-          <div class="rc"><b>KITCHEN ORDER</b><div>${t.ref} &nbsp; ${fmtDT(t.date)}</div></div>
+          <div class="rc"><b>KITCHEN ORDER</b><div>${esc(t.ref)} &nbsp; ${fmtDT(t.date)}</div></div>
           <div class="kc-meta"><div>Order: <b>${esc(t.orderType||'Dine-in')}</b></div><div>Cashier: ${esc(cashierName(t,db))}</div>${t.customer?`<div>Customer: ${esc(t.customer)}</div>`:''}</div>
           ${knote}
           <table><tr><th style="text-align:left">Item</th><th style="text-align:right">Qty</th></tr>${krows}</table>

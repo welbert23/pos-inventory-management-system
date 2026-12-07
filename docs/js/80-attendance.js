@@ -86,7 +86,7 @@ async function renderAttendance(){
     if(attUserFilter&&!visible.some(u=>u.id===attUserFilter))attUserFilter='';
     const viewAll=visible.map(u=>{const r=byUser[u.id]||null,sc=_schedCache[u.id]||null;return{u,r,s:sc,f:attFlag(r,sc,day,week)}});
     const view=attUserFilter?viewAll.filter(v=>v.u.id===attUserFilter):viewAll;
-    const mine=viewAll.find(v=>v.u.id===me.id)||null,row=byUser[me.id+'|'+attDate]||null,next=attNext(row),bk=attBreaks(row);
+    const mine=viewAll.find(v=>v.u.id===me.id)||null,row=byUser[me.id+'|'+attDate]||null,next=attNext(row),bk=attBreaks(row),isToday=attDate===todayStr();
     const total=row?.time_in&&row?.time_out?attMins(row.time_in,row.time_out)-(bk.lunch||0)-(bk.coffee||0):null;
     const cells=[['TIME IN',row?.time_in],['LUNCH OUT',row?.lunch_out],['LUNCH IN',row?.lunch_in],['COFFEE OUT',row?.coffee_out],['COFFEE IN',row?.coffee_in],['TIME OUT',row?.time_out]];
     const userOpts=`<option value="">All users (${visible.length})</option>`+visible.map(u=>`<option value="${esc(u.id)}"${attUserFilter===u.id?' selected':''}>${esc(u.name)} (${esc(u.role)})</option>`).join('');
@@ -112,7 +112,7 @@ async function renderAttendance(){
           ${cells.map(([lb,v])=>`<div style="border:2px solid var(--border);border-radius:11px;padding:10px;background:var(--surface)"><div style="font-size:9px;font-weight:800;letter-spacing:.07em;color:var(--mut2)">${lb}</div><div style="font-size:17px;font-weight:800;margin-top:3px">${esc(fmtClock(v))}</div></div>`).join('')}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:13px">
-          ${next.length?next.map(k=>`<button class="btn ${k==='time_out'?'btn-ghost':''}" onclick="punch('${k}')">${PUNCH_LABEL[k]}</button>`).join(''):'<span class="pill ok">Duty complete for this day</span>'}
+          ${next.length?(isToday?next.map(k=>`<button class="btn ${k==='time_out'?'btn-ghost':''}" onclick="punch('${k}')">${PUNCH_LABEL[k]}</button>`).join(''):'<span class="pill mut">Viewing a past day — punches always record today</span>'):'<span class="pill ok">Duty complete for this day</span>'}
         </div>
         <div style="margin-top:10px;font-size:10px;color:var(--mut2);font-family:var(--font-m)">LUNCH ${fmtDur(bk.lunch)} &middot; COFFEE ${fmtDur(bk.coffee)} &middot; NET ${fmtDur(total)}</div>
       </div>

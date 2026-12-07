@@ -55,7 +55,7 @@
       <div id="dbTools" style="display:none;gap:8px;align-items:center">
         <button class="dbrefresh" onclick="refreshDB()" title="Reload data from MySQL">↻ Reload DB</button>
         <button class="dbrefresh" onclick="importLocal()" title="Push this browser's saved data into MySQL">↑ Import local</button>
-        <a class="dbrefresh" href="http://localhost/phpmyadmin/index.php?route=/database/structure&amp;db=pos_inventory" target="_blank" rel="noopener" title="Open phpMyAdmin">phpMyAdmin ↗</a>
+        <a class="dbrefresh" id="pmaLink" href="http://localhost/phpmyadmin/index.php?route=/database/structure&amp;db=pos_inventory" target="_blank" rel="noopener" title="Open phpMyAdmin">phpMyAdmin ↗</a>
         <div class="dbchip saving" id="dbChip"><i></i><span>Connecting…</span></div>
       </div>
       <div class="clock" id="clock"></div>

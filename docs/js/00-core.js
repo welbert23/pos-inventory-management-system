@@ -91,6 +91,10 @@ const qty=n=>Number.isInteger(n)?n:Number(Number(n||0).toFixed(2));
 /* --- helpers --- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Safe value for inline event handlers, e.g. onclick="pick(${jsq(id)})".
+// JSON-encodes first, then HTML-escapes so the browser decodes back to a valid
+// JavaScript string literal instead of breaking out of the handler.
+const jsq=s=>esc(JSON.stringify(String(s??'')));
 const money=n=>'PHP '+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const money0=n=>Number(n||0).toLocaleString('en-PH',{maximumFractionDigits:2});
 const todayStr=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
@@ -206,6 +210,10 @@ async function flushDB(force){
     const j=await r.json();
     if(!j.ok)throw new Error(j.error||'Database error');
     localStorage.removeItem(OFFLINE_KEY);
+    // Don't keep a newly typed plaintext password in the client copy once the
+    // server has hashed it. Further saves send '***', which the API treats as
+    // "keep the stored hash".
+    (DB.users||[]).forEach(u=>{if(u.password&&u.password!=='***')u.password='***'});
     dbStatus('ok','MySQL connected');
   }catch(e){
     console.error('[POS] MySQL save failed:',e);

@@ -40,7 +40,7 @@ function renderDashboard(){
         ${alerts.length?alerts.map(a=>`<div class="ls-row"><b>${esc(a.t)}</b><span class="d" style="flex:1;font-size:10px;color:var(--mut2)">${a.sub}</span>${a.pct!=null?`<div class="bar"><i style="width:${a.pct}%;background:var(--accent)"></i></div>`:''}<div class="stk"><span class="pill ${a.cls}">${a.pill}</span></div></div>`).join(''):'<div class="card-empty">All items well stocked</div>'}
       </div>
       <div class="card"><h3>Recent Sales <span class="grow"></span><button class="btn btn-ghost btn-xs" onclick="go('sales')">View all</button></h3>
-        ${recent.length?recent.map(t=>`<div class="recent-row"><div><b>${t.ref}</b><div class="d">${fmtDT(t.date)}</div></div><span class="pill ${t.status==='completed'?'ok':'bad'}">${t.status.toUpperCase()}</span><div class="tot">PHP ${money0(t.total)}</div></div>`).join(''):'<div class="card-empty">No sales yet</div>'}
+        ${recent.length?recent.map(t=>`<div class="recent-row"><div><b>${esc(t.ref)}</b><div class="d">${fmtDT(t.date)}</div></div><span class="pill ${t.status==='completed'?'ok':'bad'}">${esc(String(t.status).toUpperCase())}</span><div class="tot">PHP ${money0(t.total)}</div></div>`).join(''):'<div class="card-empty">No sales yet</div>'}
       </div>
     </div>`;
 }

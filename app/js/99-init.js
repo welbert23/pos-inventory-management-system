@@ -49,3 +49,5 @@ async function boot(){
 }
 setInterval(()=>{const el=$('#clock');if(el){const d=new Date();el.innerHTML=d.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'})+'<em>'+d.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})+'</em>'}},1000);
 boot();
+// The phpMyAdmin shortcut only makes sense when running on this machine.
+if(!IS_LOCAL){const pma=$('#pmaLink');if(pma)pma.style.display='none';}

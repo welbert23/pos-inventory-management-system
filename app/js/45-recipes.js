@@ -19,7 +19,7 @@ function renderRecRows(){
   const box=$('#recRows');if(!box)return;
   const db=load();
   box.innerHTML=_rec.map((r,i)=>`<div class="rec-row" style="display:flex;gap:6px;align-items:center">
-    <select style="flex:1;padding:8px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);font-weight:700;font-family:var(--font-m);font-size:11px">${db.ingredients.some(g=>g.name===r.name)?'':`<option value="${esc(r.name)}" selected>${esc(r.name)} (missing)</option>`}${db.ingredients.map(g=>`<option value="${esc(g.name)}" ${g.name===r.name?'selected':''}>${esc(g.name)} (${qty(g.stock)} ${g.unit} left)</option>`).join('')}</select>
+    <select style="flex:1;padding:8px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);font-weight:700;font-family:var(--font-m);font-size:11px">${db.ingredients.some(g=>g.name===r.name)?'':`<option value="${esc(r.name)}" selected>${esc(r.name)} (missing)</option>`}${db.ingredients.map(g=>`<option value="${esc(g.name)}" ${g.name===r.name?'selected':''}>${esc(g.name)} (${qty(g.stock)} ${esc(g.unit)} left)</option>`).join('')}</select>
     <input id="rec_q_${i}" type="number" min="0" step="0.01" value="${qty(r.qty)}" style="width:70px;padding:8px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);font-weight:700;font-family:var(--font-m);font-size:11px;text-align:center">
     <button class="icon-btn del" title="Remove" onclick="rmRecRow(${i})"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`).join('');
 }
