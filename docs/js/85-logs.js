@@ -6,6 +6,8 @@
    ACTIVITY LOG (audit trail)
    ============================================================ */
 let _logsCache=[],logQ='',logFilter='All';
+const LOG_ACTION_FILTERS=['add','edit','delete','stock','sale','void','punch','category'];
+const logActionKey=action=>String(action||'').trim().toLowerCase();
 function fmtLogTs(s){
   if(!s)return '';
   const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
@@ -20,12 +22,13 @@ async function renderLogs(){
     const j=await(await apiFetch('logs&limit=500')).json();
     if(!j.ok)throw new Error(j.error||'Cannot load logs');
     _logsCache=j.logs||[];
-    const rows=_logsCache.filter(l=>(logFilter==='All'||l.action===logFilter)&&(!logQ||[l.actor_name,l.actor_username,l.entity,l.summary,l.action].some(v=>String(v||'').toLowerCase().includes(logQ))));
+    const actionFilters=[...new Set([...LOG_ACTION_FILTERS,..._logsCache.map(l=>logActionKey(l.action)).filter(Boolean)])];
+    const rows=_logsCache.filter(l=>(logFilter==='All'||logActionKey(l.action)===logFilter)&&(!logQ||[l.actor_name,l.actor_username,l.entity,l.summary,l.action].some(v=>String(v||'').toLowerCase().includes(logQ))));
     const pc=a=>a==='delete'?'bad':a==='edit'?'info':a==='stock'?'ok':a==='void'?'warn':'mut';
     $('#content').innerHTML=`
       <div class="toolrow">
         <div class="search-wrap" style="flex:0 1 300px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Search user, module, action..." value="${esc(logQ)}" oninput="logQ=this.value.toLowerCase();renderLogs()"></div>
-        ${['All','add','edit','delete','stock','void','category'].map(f=>`<div class="cat-pill ${logFilter===f?'active':''}" onclick="logFilter='${f}';renderLogs()">${f==='All'?'All':f.toUpperCase()}</div>`).join('')}
+        ${['All',...actionFilters].map(f=>`<button type="button" class="cat-pill ${logFilter===f?'active':''}" aria-pressed="${logFilter===f}" onclick="logFilter='${f}';renderLogs()">${f==='All'?'All':f.replace(/_/g,' ').toUpperCase()}</button>`).join('')}
         <div class="spacer"></div><button class="btn btn-ghost btn-sm" onclick="renderLogs()">↻ Refresh</button>
       </div>
       <div class="card"><h3>Activity Log <span class="grow"></span><small>${rows.length} entries</small></h3>
