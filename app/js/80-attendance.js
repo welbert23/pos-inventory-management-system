@@ -10,7 +10,7 @@ const ATT_STATUS={in:'ON DUTY',lunch:'LUNCH BREAK',back:'BACK FROM LUNCH',coffee
 const ATT_SHORT={in:'IN',lunch:'LUNCH',back:'BACK',coffee:'COFFEE',back2:'BACK',done:'DONE'};
 const DAY_LIST=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const SCHEDULABLE=r=>r==='cashier'||r==='inventory';
-let attDate=todayStr(),punchDate='',_schedCache={},attUserFilter='';
+let attDate=todayStr(),punchDate='',_schedCache={},_attRowsByKey={},attUserFilter='';
 function localStamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
 function punchStamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${punchDate||todayStr()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
 function fmtClock(s){const m=String(s||'').match(/(\d{2}):(\d{2})/);if(!m)return '—';let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return `${h}:${m[2]} ${ap}`}
@@ -77,6 +77,7 @@ async function renderAttendance(){
     _schedCache=Object.fromEntries((sj.rows||[]).map(s=>[s.user_id,s]));
     const me=session()||{},day=dayOfWeek(attDate),week=schedWeek(attDate),byUser={};
     (j.rows||[]).forEach(r=>{byUser[r.user_id+'|'+r.work_date]=r});
+    _attRowsByKey=byUser;
     const known=(DB.users||[]).map(u=>({id:u.id,name:u.name,username:u.username,role:u.role}));
     (j.rows||[]).forEach(r=>{if(!known.some(u=>u.id===r.user_id))known.push({id:r.user_id,name:r.name,username:r.username,role:r.role})});
     const attVisibleRoles={superadmin:['client','cashier','inventory'],client:['cashier','inventory'],cashier:['cashier'],inventory:['inventory']};
@@ -93,7 +94,8 @@ async function renderAttendance(){
     const matrix=view.flatMap(v=>cycle.map(dt=>{
       const r=byUser[v.u.id+'|'+dt]||null,f=attFlag(r,v.s,dayOfWeek(dt),schedWeek(dt));
       const punch=k=>`<td class="num">${esc(fmtShortClock(r?.[k]))}</td>`;
-      return`<tr><td style="white-space:nowrap">${esc(dt)}</td><td>W${schedWeek(dt)}</td><td>${esc(dayOfWeek(dt))}</td><td><b>${esc(v.u.name)}</b><small style="display:block;color:var(--mut2);font-size:9px">@${esc(v.u.username)}</small></td><td>${esc(v.u.role)}</td>${punch('time_in')}${punch('lunch_out')}${punch('lunch_in')}${punch('coffee_out')}${punch('coffee_in')}${punch('time_out')}<td><span class="pill ${f.st}" title="${esc(f.note)}">${esc(f.lb)}</span></td></tr>`;
+      const correction=me.role==='superadmin'?(dt<=todayStr()?`<td><button class="btn btn-ghost btn-sm" onclick="attendanceCorrectionForm(${jsq(v.u.id)},${jsq(dt)})">${r?'Correct':'Add'}</button></td>`:'<td>—</td>'):'';
+      return`<tr><td style="white-space:nowrap">${esc(dt)}</td><td>W${schedWeek(dt)}</td><td>${esc(dayOfWeek(dt))}</td><td><b>${esc(v.u.name)}</b><small style="display:block;color:var(--mut2);font-size:9px">@${esc(v.u.username)}</small></td><td>${esc(v.u.role)}</td>${punch('time_in')}${punch('lunch_out')}${punch('lunch_in')}${punch('coffee_out')}${punch('coffee_in')}${punch('time_out')}<td><span class="pill ${f.st}" title="${esc(f.note)}">${esc(f.lb)}</span></td>${correction}</tr>`;
     })).join('');
     $('#content').innerHTML=`
       <div class="toolrow"><div><b style="font-size:13px">${esc(attDate)} · ${esc(day)} · Week ${week}</b><br><small style="color:var(--mut2)">Cycle ${esc(start)} to ${esc(end)}</small></div><div class="spacer"></div>
@@ -118,10 +120,39 @@ async function renderAttendance(){
       </div>
       <div class="card"><h3>2-Week Attendance <span class="grow"></span><small>${view.length * cycle.length} rows &middot; ${esc(start)} to ${esc(end)}</small></h3>
         <div class="tbl-wrap tbl-wide"><table>
-          <tr><th>Date</th><th>Week</th><th>Day</th><th>User</th><th>Role</th><th>Time In</th><th>L-Out</th><th>L-In</th><th>C-Out</th><th>C-In</th><th>Time Out</th><th>Status</th></tr>
-          ${view.length?matrix:'<tr><td colspan="12" class="card-empty">No users found</td></tr>'}
+          <tr><th>Date</th><th>Week</th><th>Day</th><th>User</th><th>Role</th><th>Time In</th><th>L-Out</th><th>L-In</th><th>C-Out</th><th>C-In</th><th>Time Out</th><th>Status</th>${me.role==='superadmin'?'<th>Action</th>':''}</tr>
+          ${view.length?matrix:`<tr><td colspan="${me.role==='superadmin'?13:12}" class="card-empty">No users found</td></tr>`}
         </table></div></div>`;
   }catch(e){$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load attendance — ${esc(e.message)}</div></div>`}
+}
+function attendanceInputValue(value){return value?String(value).replace(' ','T').slice(0,19):''}
+function attendanceCorrectionForm(userId,workDate){
+  if(!requireSuper())return;
+  const user=(DB.users||[]).find(item=>item.id===userId);
+  if(!user)return toast('User not found');
+  if(workDate>todayStr())return toast('Future attendance cannot be corrected');
+  const row=_attRowsByKey[userId+'|'+workDate]||null;
+  const fields=[['time_in','Time In'],['lunch_out','Lunch Out'],['lunch_in','Lunch In'],['coffee_out','Coffee Out'],['coffee_in','Coffee In'],['time_out','Time Out']];
+  const groups=[fields.slice(0,2),fields.slice(2,4),fields.slice(4,6)].map(group=>`<div class="row2">${group.map(([key,label])=>`<div class="field"><label>${label}</label><input type="datetime-local" step="1" id="attCorrection_${key}" value="${esc(attendanceInputValue(row?.[key]))}"></div>`).join('')}</div>`).join('');
+  openModal(`<h3>${row?'Correct':'Add'} Attendance</h3><div class="msub">${esc(user.name)} · ${esc(workDate)}<br>Superadmin-only correction. The reason and before/after values are saved in Activity Log. Attendance rows cannot be deleted here.</div>
+    ${groups}
+    <div class="field"><label>Correction reason *</label><input id="attCorrectionReason" maxlength="200" placeholder="Explain why this attendance is being corrected"></div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveAttendanceCorrection(${jsq(userId)},${jsq(workDate)})">Save correction</button></div>`,true);
+}
+async function saveAttendanceCorrection(userId,workDate){
+  if(!requireSuper())return;
+  const reason=String($('#attCorrectionReason').value||'').trim();
+  if(reason.length<3)return toast('Enter a correction reason');
+  const fields=['time_in','lunch_out','lunch_in','coffee_out','coffee_in','time_out'];
+  const payload={user_id:userId,work_date:workDate,reason};
+  fields.forEach(field=>{payload[field]=$('#attCorrection_'+field).value});
+  try{
+    const j=await(await apiFetch('attendance-admin-save',{method:'POST',body:JSON.stringify(payload)})).json();
+    if(!j.ok)return toast(j.error||'Cannot save attendance correction');
+    closeModal();
+    toast(j.created?'Attendance record added':'Attendance corrected');
+    renderAttendance();
+  }catch(e){toast('Cannot save attendance correction — '+e.message)}
 }
 async function punch(type){
   const s=session()||{},u=(DB.users||[]).find(x=>x.id===s.id)||s;
@@ -136,9 +167,30 @@ async function punch(type){
 function scheduleList(){
   const me=session()||{};if(!CAN.manageSchedules(me.role))return toast('Superadmin / Client only');
   openModal(`<h3>Employee Schedules</h3><div class="msub">Only Cashier and Inventory can be scheduled. Set expected days and duty hours. LATE = TIME IN after start + grace. ABSENT = no TIME IN on a scheduled day.</div>
-    <div class="tbl-wrap tbl-compact"><table><tr><th>User</th><th>Days (W1 / W2)</th><th>Hours</th><th>Grace</th><th></th></tr>
-      ${(DB.users||[]).filter(u=>SCHEDULABLE(u.role)).map(u=>{const s=_schedCache[u.id];const d1=s?String(s.days).replace(/,/g,' '):'Not set',d2=s?String(s.days2||s.days).replace(/,/g,' '):'—';return`<tr><td><b>${esc(u.name)}</b><small style="display:block;color:var(--mut2);font-size:9px">@${esc(u.username)} · ${esc(ROLE_LABEL[u.role]||u.role)}</small></td><td style="font-size:9.5px;line-height:1.5"><span style="color:var(--mut2)">W1</span> ${esc(d1)}<br><span style="color:var(--mut2)">W2</span> ${esc(d2)}</td><td class="num">${s?esc(fmtClock(s.start_time))+'–'+esc(fmtClock(s.end_time)):'—'}</td><td class="num">${s?s.grace_min+'m':'—'}</td><td><button class="icon-btn edit" onclick="scheduleForm('${u.id}')" title="Edit schedule"><svg viewBox="0 0 24 24"><path d="M11 4H4v16h16v-7 M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button></td></tr>`}).join('')}
+    <div class="tbl-wrap tbl-compact"><table><tr><th>User</th><th>Days (W1 / W2)</th><th>Hours</th><th>Grace</th><th>Actions</th></tr>
+      ${(DB.users||[]).filter(u=>SCHEDULABLE(u.role)).map(u=>{const s=_schedCache[u.id];const d1=s?String(s.days).replace(/,/g,' '):'Not set',d2=s?String(s.days2||s.days).replace(/,/g,' '):'—';return`<tr><td><b>${esc(u.name)}</b><small style="display:block;color:var(--mut2);font-size:9px">@${esc(u.username)} · ${esc(ROLE_LABEL[u.role]||u.role)}</small></td><td style="font-size:9.5px;line-height:1.5"><span style="color:var(--mut2)">W1</span> ${esc(d1)}<br><span style="color:var(--mut2)">W2</span> ${esc(d2)}</td><td class="num">${s?esc(fmtClock(s.start_time))+'–'+esc(fmtClock(s.end_time)):'—'}</td><td class="num">${s?s.grace_min+'m':'—'}</td><td><div class="act"><button class="icon-btn edit" onclick="scheduleForm(${jsq(u.id)})" title="Edit schedule"><svg viewBox="0 0 24 24"><path d="M11 4H4v16h16v-7 M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button>${s&&me.role==='superadmin'?`<button class="icon-btn del" onclick="deleteSchedule(${jsq(u.id)})" title="Delete schedule"><svg viewBox="0 0 24 24"><path d="M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14"/></svg></button>`:''}</div></td></tr>`}).join('')}
     </table></div><div class="mfoot"><button class="btn" onclick="closeModal()">Done</button></div>`,true);
+}
+function deleteSchedule(userId){
+  if(!requireSuper())return;
+  const user=(DB.users||[]).find(item=>item.id===userId),schedule=_schedCache[userId];
+  if(!user||!schedule)return toast('Schedule not found');
+  openModal(`<h3>Delete this schedule?</h3><div class="msub">${esc(user.name)}'s schedule will be removed. Existing attendance history will remain unchanged.</div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="scheduleList()">Cancel</button><button class="btn btn-danger" onclick="confirmDeleteSchedule(${jsq(userId)})">Delete schedule</button></div>`);
+}
+async function confirmDeleteSchedule(userId){
+  if(!requireSuper())return;
+  const user=(DB.users||[]).find(item=>item.id===userId),before=_schedCache[userId];
+  if(!user||!before)return toast('Schedule not found');
+  try{
+    const j=await(await apiFetch('schedule-delete',{method:'POST',body:JSON.stringify({user_id:userId})})).json();
+    if(!j.ok)return toast(j.error||'Cannot delete schedule');
+    delete _schedCache[userId];
+    logAction('delete','schedule',userId,user.name,before);
+    await renderAttendance();
+    scheduleList();
+    toast('Schedule deleted');
+  }catch(e){toast('Cannot delete schedule — '+e.message)}
 }
 function scheduleForm(id){
   const u=(DB.users||[]).find(x=>x.id===id);if(!u)return;

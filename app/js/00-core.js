@@ -86,6 +86,68 @@ function commitNewCat(kind,p){
   $('#'+p+'_cat_box').style.display='none';
   toast('Category added — '+final);
 }
+function manageCategories(kind){
+  if(!requireSuper())return;
+  if(!['item','ingredient'].includes(kind))return toast('Unknown category type');
+  renderCategoryManager(kind);
+}
+function renderCategoryManager(kind){
+  const db=load(),label=kind==='item'?'Item':'Ingredient';
+  const cats=(kind==='item'?itemCats():ingCats()).slice(1);
+  const records=kind==='item'?db.items:db.ingredients;
+  const rows=cats.map((name,index)=>{
+    const used=records.filter(record=>String(record.category||'').toLowerCase()===name.toLowerCase()).length;
+    return`<tr><td><input id="managedCategory${index}" maxlength="60" value="${esc(name)}"></td><td class="num">${used}</td><td><div class="act"><button class="btn btn-ghost btn-sm" onclick="renameManagedCategory(${jsq(kind)},${jsq(name)},${index})">Rename</button>${used?'<span class="pill mut">In use</span>':`<button class="btn btn-ghost btn-sm" onclick="deleteManagedCategory(${jsq(kind)},${jsq(name)})">Delete</button>`}</div></td></tr>`;
+  }).join('');
+  openModal(`<h3>Manage ${label} Categories</h3><div class="msub">Rename updates linked ${kind==='item'?'items':'ingredients'}. Categories in use cannot be deleted; move their records first.</div>
+    <div class="tbl-wrap tbl-compact"><table><thead><tr><th>Category</th><th>Records</th><th>Actions</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="card-empty">No categories</td></tr>'}</tbody></table></div>
+    <div class="toolrow" style="margin-top:12px"><input id="newManagedCategory" maxlength="60" placeholder="New category name" style="flex:1"><button class="btn btn-sm" onclick="addManagedCategory(${jsq(kind)})">Add category</button></div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal()">Done</button></div>`,true);
+}
+function refreshCategoryPage(kind){
+  if(kind==='item'){invCat='All';renderInventory()}
+  else{ingCat='All';renderIngredients()}
+}
+function addManagedCategory(kind){
+  if(!requireSuper())return;
+  const input=$('#newManagedCategory'),name=String(input.value||'').trim();
+  if(!name)return toast('Enter a category name');
+  if(name.length>60)return toast('Category name is too long');
+  const db=load(),list=kind==='item'?db.itemCats:db.ingCats;
+  if(list.some(category=>category.toLowerCase()===name.toLowerCase()))return toast('Category already exists');
+  list.push(name);
+  save(db);logAction('add','category',kind+':'+name,name,null,{name});
+  refreshCategoryPage(kind);renderCategoryManager(kind);toast('Category added');
+}
+function renameManagedCategory(kind,oldName,index){
+  if(!requireSuper())return;
+  const input=$('#managedCategory'+index),name=String(input.value||'').trim();
+  if(!name)return toast('Enter a category name');
+  if(name.length>60)return toast('Category name is too long');
+  if(name.toLowerCase()===oldName.toLowerCase())return;
+  const db=load(),list=kind==='item'?db.itemCats:db.ingCats;
+  const all=kind==='item'?itemCats().slice(1):ingCats().slice(1);
+  if(all.some(category=>category.toLowerCase()===name.toLowerCase()))return toast('Category already exists');
+  const categoryIndex=list.findIndex(category=>category.toLowerCase()===oldName.toLowerCase());
+  if(categoryIndex<0)list.push(name);
+  else list[categoryIndex]=name;
+  const records=kind==='item'?db.items:db.ingredients;
+  let updated=0;
+  records.forEach(record=>{if(String(record.category||'').toLowerCase()===oldName.toLowerCase()){record.category=name;updated++}});
+  save(db);logAction('edit','category',kind+':'+oldName,'Renamed category to '+name,{name:oldName},{name,updated_records:updated});
+  refreshCategoryPage(kind);renderCategoryManager(kind);toast('Category renamed');
+}
+function deleteManagedCategory(kind,name){
+  if(!requireSuper())return;
+  const db=load(),records=kind==='item'?db.items:db.ingredients;
+  const used=records.filter(record=>String(record.category||'').toLowerCase()===name.toLowerCase()).length;
+  if(used)return toast('Move linked records to another category first');
+  const list=kind==='item'?db.itemCats:db.ingCats,index=list.findIndex(category=>category.toLowerCase()===name.toLowerCase());
+  if(index<0)return toast('Category no longer exists');
+  list.splice(index,1);
+  save(db);logAction('delete','category',kind+':'+name,name,{name});
+  refreshCategoryPage(kind);renderCategoryManager(kind);toast('Category deleted');
+}
 function expStatus(exp){if(!exp)return null;const d=new Date(exp),t=new Date();if(exp<todayStr())return{st:'bad',lb:'EXPIRED'};const days=Math.floor((d-t)/864e5);if(days<=3)return{st:'warn',lb:'EXP SOON'};return null}
 const qty=n=>Number.isInteger(n)?n:Number(Number(n||0).toFixed(2));
 /* --- helpers --- */

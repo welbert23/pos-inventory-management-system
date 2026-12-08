@@ -88,14 +88,14 @@ These are the buttons shown in the sidebar:
 - Reports
 - Users
 - Activity Log
-- Security (Superadmin only; monitor failed logins and manage temporary IP blocks)
+- Security (Superadmin only; monitor failed logins and manage permanent IP blocks)
 
 ## Frontend modules
 
 | File | Purpose |
 |---|---|
 | `00-api-url.js` | Runtime API config; empty in the public Pages build |
-| `00-core.js` | API URL resolution/fallback, helpers, MySQL sync, audit, token and migration helpers |
+| `00-core.js` | API URL resolution/fallback, category management, MySQL sync, audit, token and migration helpers |
 | `10-router-auth.js` | Navigation, login/logout |
 | `20-dashboard.js` | Dashboard |
 | `30-pos.js` | POS, cart, checkout, receipts |
@@ -104,9 +104,9 @@ These are the buttons shown in the sidebar:
 | `50-ingredients.js` | Ingredients, expiry batches |
 | `60-sales.js` | Sales history, void, CSV export |
 | `70-customers.js` | Customers |
-| `80-attendance.js` | Time in/out and schedules |
+| `80-attendance.js` | Time in/out, schedules, and audited Superadmin attendance corrections |
 | `85-logs.js` | Activity Log |
-| `86-security.js` | Superadmin failed-login monitor and temporary IP blocking |
+| `86-security.js` | Superadmin failed-login monitor and permanent IP blocking |
 | `90-reports.js` | Reports |
 | `95-users.js` | User management |
 | `96-modal.js` | Modal helpers |
@@ -118,6 +118,7 @@ These are the buttons shown in the sidebar:
 
 - Database: `pos_inventory` in local MySQL.
 - Main tables: users, categories, meta, items, item_recipes, ingredients, customers, transactions, transaction_items, attendance, schedules, audit_log, login_attempts, ip_blocks, revoked_tokens.
+- Superadmins manage business data through the UI. Category renames update linked records and used categories cannot be deleted; schedules can be removed without deleting attendance history. Attendance corrections require a reason and are audited; attendance rows cannot be deleted. Sales remain POS-created and can be voided, not edited or deleted. Internal/security tables are not exposed as generic editable tables.
 - Login is rate-limited. Superadmins can review up to 10,000 failed-login counters from the last 24 hours in Security, paginated 200 per page; successful login clears the matching counter. Superadmins can permanently block an IP from all API actions; access returns only after a Superadmin unblocks it. The current administrator IP cannot be blocked. This application-level block does not stop requests reaching the Cloudflare tunnel. Log out revokes the token server-side; password resets bump `token_epoch` to sign out other sessions.
 - `config.local.php`, `api-url.txt`, `api-urls.txt`, and logs stay in the private server; `live-url.txt` and `seed-url.txt` are generated under `POS-System\app\runtime` (gitignored); backups live in `POS-Backups`.
 - `file://` access is restricted to `login`, `logout`, `bootstrap`, `save`, `audit`, `cashier_sale` actions (not import-related).

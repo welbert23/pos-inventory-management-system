@@ -13,6 +13,7 @@ function renderIngredients(){
     <div class="toolrow"><div class="search-wrap" style="flex:0 1 300px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Search ingredients..." value="${esc(ingQ)}" oninput="ingQ=this.value.toLowerCase();renderIngredients()"></div>
       <select style="padding:9px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);font-weight:700" onchange="ingCat=this.value;renderIngredients()">${ingCats().map(c=>`<option ${ingCat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
       <div class="spacer"></div>${can?'<button class="btn btn-sm" onclick="ingForm()">+ Add Ingredient</button>':''}
+      ${me().role==='superadmin'?'<button class="btn btn-ghost btn-sm" onclick="manageCategories(\'ingredient\')">Manage Categories</button>':''}
       ${can?'<button class="btn btn-ghost btn-sm" onclick="exportIngCSV()">Export CSV</button>':''}
     </div>
     <div class="tbl-wrap tbl-compact"><table><tr><th>Ingredient</th><th>Category</th><th>Unit</th><th>Stock</th><th>Expiry</th><th>Status</th>${can?'<th style="text-align:right">Actions</th>':''}</tr>

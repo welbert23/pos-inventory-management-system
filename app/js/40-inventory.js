@@ -13,6 +13,7 @@ function renderInventory(){
     <div class="toolrow"><div class="search-wrap" style="flex:0 1 300px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Search menu..." value="${esc(invQ)}" oninput="invQ=this.value.toLowerCase();renderInventory()"></div>
       <select style="padding:9px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);font-weight:700" onchange="invCat=this.value;renderInventory()">${itemCats().map(c=>`<option ${invCat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
       <div class="spacer"></div>${can?'<button class="btn btn-sm" onclick="invForm()">+ Add Item</button>':''}
+      ${me().role==='superadmin'?'<button class="btn btn-ghost btn-sm" onclick="manageCategories(\'item\')">Manage Categories</button>':''}
       ${can?'<button class="btn btn-ghost btn-sm" onclick="exportCSV()">Export CSV</button>':''}
     </div>
     <div class="tbl-wrap tbl-compact"><table><tr><th>Item</th><th>Category</th><th>Price</th><th>Cost</th><th>Margin</th><th>Stock</th><th>Expiry</th><th>Status</th>${can?'<th style="text-align:right">Actions</th>':''}</tr>
