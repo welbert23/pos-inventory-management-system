@@ -34,11 +34,11 @@ async function renderArchive(){
   try{
     const params=new URLSearchParams({from:archiveFrom,until:archiveUntil});
     const data=await archiveJson('archive-preview&'+params.toString());
-    if(request!==_archiveRequest)return;
+    if(request!==_archiveRequest||current!=='archive')return;
     archiveCounts=data.counts||{};archiveJobs=data.jobs||[];
     drawArchive();
   }catch(error){
-    if(request===_archiveRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load record counts — ${esc(error.message)}</div></div>`;
+    if(request===_archiveRequest&&current==='archive')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load record counts — ${esc(error.message)}</div></div>`;
   }
 }
 

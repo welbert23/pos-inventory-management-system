@@ -17,15 +17,18 @@ function reportSalesSeries(daily,now=new Date()){
   });
   return{title:`Monthly Sales — ${first.toLocaleDateString('en-PH',{month:'long',year:'numeric'})}`,bins};
 }
+let _reportsRequest=0;
 async function renderReports(){
+  const request=++_reportsRequest;
   $('#content').innerHTML='<div class="card"><div class="card-empty">Loading reports…</div></div>';
   try{
     const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1),end=new Date(now.getFullYear(),now.getMonth()+1,0);
     const params=new URLSearchParams({start:reportDateKey(start),end:reportDateKey(end)});
     const data=await(await apiFetch('reports&'+params.toString())).json();
+    if(request!==_reportsRequest||current!=='reports')return;
     if(!data.ok)throw new Error(data.error||'Cannot load reports');
     drawReports(data,now);
-  }catch(e){$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load reports — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_reportsRequest&&current==='reports')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load reports — ${esc(e.message)}</div></div>`}
 }
 function drawReports(data,now){
   const best=Array.isArray(data.bestSellers)?data.bestSellers:[];

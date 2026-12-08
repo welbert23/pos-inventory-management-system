@@ -17,13 +17,13 @@ async function renderPOS(){
     if(!catFilter||(!knownCategories.includes(catFilter)&&catFilter!=='All'))catFilter=knownCategories[0]||'All';
     const params=new URLSearchParams({type:'items',page:String(posPage),limit:String(POS_PAGE_SIZE),q:posQ.trim(),category:catFilter,in_stock:'1'});
     const response=await apiFetch('records&'+params.toString()),data=await response.json();
-    if(request!==_posRequest)return;
+    if(request!==_posRequest||current!=='pos')return;
     if(!data.ok)throw new Error(data.error||'Cannot load menu');
     posRows=Array.isArray(data.rows)?data.rows:[];posCategories=Array.isArray(data.categories)?data.categories:[];
     posStockCounts=data.stockCounts||{};posPages=Math.max(1,Number(data.pages)||1);posTotal=Number(data.total)||0;
     if(posPage>posPages){posPage=posPages;return renderPOS()}
     drawPOS(restoreFocus,cursor);
-  }catch(e){if(request===_posRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load menu — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_posRequest&&current==='pos')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load menu — ${esc(e.message)}</div></div>`}
 }
 function drawPOS(restoreFocus,cursor){
   setPageData('items',posRows);

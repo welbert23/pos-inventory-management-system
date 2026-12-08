@@ -13,12 +13,12 @@ async function renderCustomers(){
   try{
     const params=new URLSearchParams({type:'customers',page:String(custPage),limit:String(CUSTOMERS_PAGE_SIZE),q:custQ.trim()});
     const response=await apiFetch('records&'+params.toString()),data=await response.json();
-    if(request!==_custRequest)return;
+    if(request!==_custRequest||current!=='customers')return;
     if(!data.ok)throw new Error(data.error||'Cannot load customers');
     custRows=Array.isArray(data.rows)?data.rows:[];custTotal=Number(data.total)||0;custPages=Math.max(1,Number(data.pages)||1);
     if(custPage>custPages){custPage=custPages;return renderCustomers()}
     drawCustomers(restoreFocus,cursor);
-  }catch(e){if(request===_custRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load customers — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_custRequest&&current==='customers')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load customers — ${esc(e.message)}</div></div>`}
 }
 function drawCustomers(restoreFocus,cursor){
   setPageData('customers',custRows);

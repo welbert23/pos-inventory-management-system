@@ -23,14 +23,14 @@ async function renderLogs(){
   try{
     const params=new URLSearchParams({limit:String(ACTIVITY_LOG_PAGE_SIZE),page:String(logPage),q:logQ.trim(),action_filter:logFilter});
     const j=await(await apiFetch('logs&'+params.toString())).json();
-    if(request!==_logsRequest)return;
+    if(request!==_logsRequest||current!=='logs')return;
     if(!j.ok)throw new Error(j.error||'Cannot load logs');
     _logsCache=Array.isArray(j.logs)?j.logs:[];
     _logActions=Array.isArray(j.actions)?j.actions.map(logActionKey).filter(Boolean):[];
     _logsTotal=Number(j.total)||0;
     _logsPages=Math.max(1,Number(j.pages)||1);
     drawLogs();
-  }catch(e){if(request===_logsRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load activity log — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_logsRequest&&current==='logs')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load activity log — ${esc(e.message)}</div></div>`}
 }
 function drawLogs(){
   const actionFilters=[...new Set([...LOG_ACTION_FILTERS,..._logActions])];

@@ -13,12 +13,12 @@ async function renderIngredients(){
   try{
     const params=new URLSearchParams({type:'ingredients',page:String(ingPage),limit:String(INGREDIENTS_PAGE_SIZE),q:ingQ.trim(),category:ingCat});
     const response=await apiFetch('records&'+params.toString()),data=await response.json();
-    if(request!==_ingRequest)return;
+    if(request!==_ingRequest||current!=='ingredients')return;
     if(!data.ok)throw new Error(data.error||'Cannot load ingredients');
     ingRows=Array.isArray(data.rows)?data.rows:[];ingTotal=Number(data.total)||0;ingPages=Math.max(1,Number(data.pages)||1);
     if(ingPage>ingPages){ingPage=ingPages;return renderIngredients()}
     drawIngredients(restoreFocus,cursor);
-  }catch(e){if(request===_ingRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load ingredients — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_ingRequest&&current==='ingredients')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load ingredients — ${esc(e.message)}</div></div>`}
 }
 function drawIngredients(restoreFocus,cursor){
   setPageData('ingredients',ingRows);

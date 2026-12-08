@@ -16,7 +16,7 @@ async function renderSales(){
       q:salesQ.trim(),filter:salesFilter,date:todayStr(),
     });
     const j=await(await apiFetch('records&'+params.toString())).json();
-    if(request!==_salesRequest)return;
+    if(request!==_salesRequest||current!=='sales')return;
     if(!j.ok)throw new Error(j.error||'Cannot load sales');
     salesRows=Array.isArray(j.rows)?j.rows:[];
     salesTotal=Number(j.total)||0;
@@ -25,7 +25,7 @@ async function renderSales(){
     salesSummary=j.summary||{};
     drawSales(restoreFocus,cursor);
   }catch(e){
-    if(request===_salesRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load sales history — ${esc(e.message)}</div></div>`;
+    if(request===_salesRequest&&current==='sales')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load sales history — ${esc(e.message)}</div></div>`;
   }
 }
 

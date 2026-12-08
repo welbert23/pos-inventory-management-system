@@ -13,12 +13,12 @@ async function renderInventory(){
   try{
     const params=new URLSearchParams({type:'items',page:String(invPage),limit:String(INVENTORY_PAGE_SIZE),q:invQ.trim(),category:invCat});
     const response=await apiFetch('records&'+params.toString()),data=await response.json();
-    if(request!==_invRequest)return;
+    if(request!==_invRequest||current!=='inventory')return;
     if(!data.ok)throw new Error(data.error||'Cannot load inventory');
     invRows=Array.isArray(data.rows)?data.rows:[];invTotal=Number(data.total)||0;invPages=Math.max(1,Number(data.pages)||1);
     if(invPage>invPages){invPage=invPages;return renderInventory()}
     drawInventory(restoreFocus,cursor);
-  }catch(e){if(request===_invRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load inventory — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_invRequest&&current==='inventory')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load inventory — ${esc(e.message)}</div></div>`}
 }
 function drawInventory(restoreFocus,cursor){
   setPageData('items',invRows);

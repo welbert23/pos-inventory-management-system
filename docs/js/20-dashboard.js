@@ -2,16 +2,18 @@
    MODULE: 20-dashboard.js
    dashboard
    ============================================================ */
-let dashboardData=null,dashboardAlertPage=1;
+let dashboardData=null,dashboardAlertPage=1,_dashboardRequest=0;
 
 async function renderDashboard(){
+  const request=++_dashboardRequest;
   $('#content').innerHTML='<div class="card"><div class="card-empty">Loading dashboard…</div></div>';
   try{
     const params=new URLSearchParams({date:todayStr()});
     const data=await(await apiFetch('dashboard&'+params.toString())).json();
+    if(request!==_dashboardRequest||current!=='dashboard')return;
     if(!data.ok)throw new Error(data.error||'Cannot load dashboard');
     dashboardData=data;dashboardAlertPage=1;drawDashboard();
-  }catch(e){$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load dashboard — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_dashboardRequest&&current==='dashboard')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load dashboard — ${esc(e.message)}</div></div>`}
 }
 
 function drawDashboard(){

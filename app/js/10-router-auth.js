@@ -21,6 +21,8 @@ const NAV=[
 ];
 const TITLES={dashboard:'Dashboard',pos:'Point of Sale',inventory:'Inventory',ingredients:'Ingredients',sales:'Sales History',customers:'Customers',attendance:'Time In/Out',reports:'Reports',users:'User Management',logs:'Activity Log',security:'Security',archive:'Data Archive'};
 let current='dashboard';
+const _pageViewCache=Object.create(null),_pageViewReady=new Set();
+function clearPageViewCache(){for(const key of Object.keys(_pageViewCache))delete _pageViewCache[key];_pageViewReady.clear()}
 function me(){return session()||{role:'cashier'}}
 function requireEdit(){if(!CAN.editStock(me().role)){toast('Read-only — no add/edit access');return false}return true}
 function requireDelete(){if(!CAN.deleteStock(me().role)){toast('Delete not allowed for your role');return false}return true}
@@ -30,9 +32,26 @@ function renderNav(){
     `<div class="ni ${n.key===current?'active':''}" onclick="go('${n.key}')"><svg viewBox="0 0 24 24"><path d="${n.icon}"/></svg>${n.label}</div>`
   ).join('');
 }
-function go(k){hideToast();const target=NAV.find(item=>item.key===k);if(target&&!target.show())k=NAV.find(item=>item.show())?.key||'';if(!k){current='';renderNav();$('#pageTitle').textContent='No access';$('#content').innerHTML='<div class="card"><div class="card-empty">Your role has no page access. Ask a Superadmin to update it.</div></div>';return}current=k;renderNav();$('#pageTitle').textContent=TITLES[k];
+function go(k){
+  hideToast();
+  const target=NAV.find(item=>item.key===k);
+  if(target&&!target.show())k=NAV.find(item=>item.show())?.key||'';
+  if(!k){current='';renderNav();$('#pageTitle').textContent='No access';$('#content').innerHTML='<div class="card"><div class="card-empty">Your role has no page access. Ask a Superadmin to update it.</div></div>';return}
+  const content=$('#content');
+  if(current&&current!==k&&_pageViewReady.has(current)&&content)_pageViewCache[current]=content.innerHTML;
+  current=k;renderNav();$('#pageTitle').textContent=TITLES[k];
   const fns={dashboard:renderDashboard,pos:renderPOS,inventory:renderInventory,ingredients:renderIngredients,sales:renderSales,customers:renderCustomers,attendance:renderAttendance,reports:renderReports,users:renderUsers,logs:renderLogs,security:renderSecurity,archive:renderArchive};
-  fns[k]();if(k==='pos')setTimeout(()=>$('#posSearch')?.focus(),60)}
+  const cachedView=_pageViewCache[k];
+  if(cachedView!==undefined)content.innerHTML=cachedView;
+  const pending=fns[k]();
+  if(cachedView!==undefined)content.innerHTML=cachedView;
+  Promise.resolve(pending).then(()=>{
+    if(current!==k)return;
+    _pageViewCache[k]=$('#content').innerHTML;
+    _pageViewReady.add(k);
+  }).catch(error=>console.error('[POS] menu render failed:',error));
+  if(k==='pos')setTimeout(()=>$('#posSearch')?.focus(),60);
+}
 
 /* --- auth --- */
 async function doLogin(){
@@ -59,5 +78,5 @@ async function doLogin(){
     if(err){err.style.display='block';err.textContent=e.name==='SessionExpired'?'Session expired - try again.':(e.message||'Login failed.')}
   }
 }
-async function doLogout(){try{await apiFetch('logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(SESSION_KEY);syncDbTools();$('#app').style.display='none';$('#login').style.display='flex';$('#logUser').value='';$('#logPass').value='';$('#loginErr').style.display='none';current='dashboard'}document.addEventListener('keydown',e=>{if(e.key==='Enter'&&getComputedStyle($('#login')).display!=='none'&&document.activeElement.id?.startsWith('log'))doLogin()});
+async function doLogout(){try{await apiFetch('logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}clearPageViewCache();localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(SESSION_KEY);syncDbTools();$('#app').style.display='none';$('#login').style.display='flex';$('#logUser').value='';$('#logPass').value='';$('#loginErr').style.display='none';current='dashboard'}document.addEventListener('keydown',e=>{if(e.key==='Enter'&&getComputedStyle($('#login')).display!=='none'&&document.activeElement.id?.startsWith('log'))doLogin()});
 

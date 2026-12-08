@@ -14,12 +14,12 @@ async function renderUsers(){
   try{
     const params=new URLSearchParams({type:'users',page:String(usersPage),limit:String(USERS_PAGE_SIZE),q:usersQ.trim()});
     const response=await apiFetch('records&'+params.toString()),data=await response.json();
-    if(request!==_usersRequest)return;
+    if(request!==_usersRequest||current!=='users')return;
     if(!data.ok)throw new Error(data.error||'Cannot load users');
     usersRows=Array.isArray(data.rows)?data.rows:[];usersTotal=Number(data.total)||0;usersPages=Math.max(1,Number(data.pages)||1);
     if(usersPage>usersPages){usersPage=usersPages;return renderUsers()}
     drawUsers(restoreFocus,cursor);
-  }catch(e){if(request===_usersRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load users — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_usersRequest&&current==='users')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load users — ${esc(e.message)}</div></div>`}
 }
 function drawUsers(restoreFocus,cursor){
   const meU=session();
@@ -34,7 +34,7 @@ function drawUsers(restoreFocus,cursor){
     return categories.length?categories.map(category=>labels[category]||category).join(', '):'No access granted';
   };
   $('#content').innerHTML=`
-    <div class="toolrow"><span class="pill info">${canManage?'User and role administration':'User directory'}</span><div class="search-wrap" style="flex:0 1 260px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="usersSearch" placeholder="Search users..." value="${esc(usersQ)}" oninput="usersQ=this.value;usersPage=1;clearTimeout(_usersSearchTimer);_usersSearchTimer=setTimeout(renderUsers,250)"></div><div class="spacer"></div>${canRoles?'<button class="btn btn-ghost btn-sm" onclick="showRoles()">Manage Roles</button>':''}${canManage?'<button class="btn btn-sm" onclick="userForm()">+ Add User</button>':''}</div>
+    <div class="toolrow">${canManage?'':'<span class="pill info">User directory</span>'}<div class="search-wrap" style="flex:0 1 260px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="usersSearch" placeholder="Search users..." value="${esc(usersQ)}" oninput="usersQ=this.value;usersPage=1;clearTimeout(_usersSearchTimer);_usersSearchTimer=setTimeout(renderUsers,250)"></div><div class="spacer"></div>${canRoles?'<button class="btn btn-ghost btn-sm" onclick="showRoles()">Manage Roles</button>':''}${canManage?'<button class="btn btn-sm" onclick="userForm()">+ Add User</button>':''}</div>
     <div class="tbl-wrap tbl-compact"><table><tr><th>User</th><th>Username</th><th>Role</th><th>Access</th>${canManage?'<th style="text-align:right">Actions</th>':''}</tr>
       ${usersRows.map(u=>{const role=roles.find(item=>item.role_key===u.role);
         return`<tr><td><b>${esc(u.name)}</b> ${u.id===meU?.id?'<span class="pill info">YOU</span>':''}</td><td class="num">${esc(u.username)}</td><td><span class="pill ${u.role==='superadmin'?'mut':u.role==='client'?'info':'warn'}">${esc(role?.name||ROLE_LABEL[u.role]||u.role)}</span></td><td style="color:var(--mut)">${esc(roleAccess(u))}</td>${canManage?`<td><div class="act"><button class="icon-btn edit" onclick="userForm('${u.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4v16h16v-7 M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 4 1-4z"/></svg></button>${u.id!==meU?.id?`<button class="icon-btn del" onclick="delUser('${u.id}')"><svg viewBox="0 0 24 24"><path d="M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14"/></svg></button>`:''}</div></td>`:''}</tr>`}).join('')}
@@ -82,7 +82,7 @@ function returnFromRoleEditor(){
   showRoles();
 }
 function saveUser(id){if(!requireAccess('users.manage'))return;const name=$('#u_name').value.trim(),usr=$('#u_user').value.trim(),pass=$('#u_pass').value,role=$('#u_role').value;if(!name||!usr)return toast('Name and username required');const db=load(),before=id?JSON.parse(JSON.stringify(db.users.find(x=>x.id===id)||{})):null;const clean=u=>u?Object.assign({},u,{password:'***'}):u;let uid2;
-  if(id){const u=db.users.find(x=>x.id===id);if(db.users.some(x=>x.username.toLowerCase()===usr.toLowerCase()&&x.id!==id))return toast('Username taken');u.name=name;u.username=usr;u.role=role;if(pass)u.password=pass;uid2=u.id;
+  if(id){const u=db.users.find(x=>x.id===id);if(db.users.some(x=>x.username.toLowerCase()===usr.toLowerCase()&&x.id!==id))return toast('Username taken');const roleChanged=u.role!==role;u.name=name;u.username=usr;u.role=role;if(roleChanged)clearPageViewCache();if(pass)u.password=pass;uid2=u.id;
     if(u.id===session()?.id){const s=session();s.role=role;s.name=name;localStorage.setItem(SESSION_KEY,JSON.stringify(s))}toast('User updated')}
   else{if(!pass)return toast('Password required');if(db.users.some(x=>x.username.toLowerCase()===usr.toLowerCase()))return toast('Username taken');const u={id:uid(),username:usr,password:pass,name,role};db.users.push(u);uid2=u.id;toast('User added')}
   save(db);logAction(id?'edit':'add','user',uid2,usr+' · '+ROLE_LABEL[role],clean(before),clean(db.users.find(u=>u.id===uid2)));closeModal();renderUsers()}
@@ -151,6 +151,6 @@ async function confirmDeleteRole(key){
   }catch(error){toast(error.message||'Cannot delete role')}
 }
 async function refreshRoleData(){
-  const data=await loadRoles();DB.roles=data.roles||[];applyRoleLabels(DB.roles);syncSessionPermissions();
+  const data=await loadRoles();DB.roles=data.roles||[];applyRoleLabels(DB.roles);syncSessionPermissions();clearPageViewCache();
 }
 

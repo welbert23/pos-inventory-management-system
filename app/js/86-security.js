@@ -20,7 +20,7 @@ async function renderSecurity(){
   try{
     const params=new URLSearchParams({page:String(securityPage),limit:String(SECURITY_ATTEMPT_PAGE_SIZE),q:securityQuery.trim()});
     const j=await(await apiFetch('security-login-attempts&'+params.toString())).json();
-    if(request!==_securityRequest)return;
+    if(request!==_securityRequest||current!=='security')return;
     if(!j.ok)throw new Error(j.error||'Cannot load security events');
     securityAttempts=Array.isArray(j.attempts)?j.attempts:[];
     securityBlocks=Array.isArray(j.blocks)?j.blocks:[];
@@ -31,7 +31,7 @@ async function renderSecurity(){
     securityCurrentIp=String(j.client_ip||'');
     drawSecurity();
   }catch(e){
-    if(request===_securityRequest)$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load security events — ${esc(e.message)}</div></div>`;
+    if(request===_securityRequest&&current==='security')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load security events — ${esc(e.message)}</div></div>`;
   }
 }
 

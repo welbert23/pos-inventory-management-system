@@ -29,7 +29,9 @@ Local mode serves both the frontend and the API through XAMPP. Live mode publish
 | Delivery | Local mode uses the XAMPP URL. Live mode uses the GitHub Pages build plus the tunnel pool. The seed URL is only needed once per device to store the API URL list. |
 | Frontend | `00-api-url.js` and `00-core.js` resolve the API URL, attach the token, and call `apiFetch(action, payload)`. `99-init.js` runs `boot()`: show login without a token, otherwise call `bootstrap` and render the role-aware menu. |
 | Server | Private launchers start/repair MySQL and Apache. `api.php` loads the private config, verifies the HMAC token and role, then runs one SQL action. |
-| Database | MySQL is the source of truth. Bootstrap returns only small reference data; list endpoints return bounded pages and aggregates. |
+| Database | MySQL is the source of truth. Bootstrap returns small reference data; major record lists use server-side pages of 200 rows, while dashboard and reports use server-side summary endpoints. The page size limits each request, not the amount of data MySQL can store. |
+
+Inventory, Ingredients, Customers, Sales History, Users, Activity Log, and Security use server-side pagination. On pages that offer CSV export, the export is generated independently of the current page.
 
 ### API actions
 
@@ -57,7 +59,7 @@ Local mode serves both the frontend and the API through XAMPP. Live mode publish
 
 ### Two common flows
 
-1. **Opening the app:** browser loads the static page → API URL list and token are resolved → `bootstrap` returns small reference data → the router renders the Dashboard and fetches page-sized lists or server aggregates as needed.
+1. **Opening the app:** browser loads the static page → API URL list and token are resolved → `bootstrap` returns small reference data → the router renders the Dashboard and fetches page-sized lists or server aggregates as needed. Visited menu screens are cached in memory for the current tab: returning to one shows its last view immediately while fresh API data loads, so the display may be briefly stale. This cache is not persisted and is not the source of truth.
 2. **Making a sale:** cart is confirmed → `cashier_sale` is posted → the API checks ingredient batches by nearest expiry, deducts stock, inserts the transaction and items, writes an audit row, and commits → the receipt and updated stock return to the browser.
 
 If the API is unreachable, supported record edits are queued as per-record deltas in `localStorage` and the status chip shows `DB offline — queued`. On the next app load or manual **↻ Reload DB**, `pushQueued()` replays those deltas and then a fresh `bootstrap` reloads reference data. Paginated caches are not safe for a full-table import.
@@ -80,7 +82,7 @@ Start/repair is handled by the private server launchers (`start-pos.bat`, `start
 | Cashier | POS checkout, permitted sales/customer history, attendance, and read-only catalog views |
 | Inventory | Add/edit items and ingredients, stock adjustments, recipes, and permitted attendance; no delete and no POS |
 
-Superadmin can edit the built-in role grants and create custom roles by permission category from Users → Manage Roles or directly through + Add Role in the Add User role dropdown. Custom roles start with no permissions; user/role administration remains Superadmin-only, and Superadmin access cannot be removed. The API checks each permission server-side; frontend controls are only a matching UX layer.
+Superadmin can edit the built-in role grants and create custom roles by permission category from Users → Manage Roles or directly through `+ Add Role` in the Add User role dropdown. Custom roles start with no permissions; user/role administration remains Superadmin-only, and Superadmin access cannot be removed. The API checks each permission server-side; frontend controls are only a matching UX layer.
 
 ## Historical data archive
 
@@ -109,7 +111,7 @@ These are the buttons shown in the sidebar:
 |---|---|
 | `00-api-url.js` | Runtime API config; empty in the public Pages build |
 | `00-core.js` | API URL resolution/fallback, category management, MySQL sync, audit, token and migration helpers |
-| `10-router-auth.js` | Navigation, login/logout |
+| `10-router-auth.js` | Navigation, in-memory menu view cache, login/logout |
 | `20-dashboard.js` | Dashboard |
 | `30-pos.js` | POS, cart, checkout, receipts |
 | `40-inventory.js` | Inventory CRUD and stock |

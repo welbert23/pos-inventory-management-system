@@ -10,7 +10,7 @@ const ATT_STATUS={in:'ON DUTY',lunch:'LUNCH BREAK',back:'BACK FROM LUNCH',coffee
 const ATT_SHORT={in:'IN',lunch:'LUNCH',back:'BACK',coffee:'COFFEE',back2:'BACK',done:'DONE'};
 const DAY_LIST=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const SCHEDULABLE=r=>roleHasPermission(r,'attendance.punch')&&r!=='superadmin';
-let attDate=todayStr(),punchDate='',_schedCache={},_attRowsByKey={},attUserFilter='';
+let attDate=todayStr(),punchDate='',_schedCache={},_attRowsByKey={},attUserFilter='',_attendanceRequest=0;
 function localStamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
 function punchStamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${punchDate||todayStr()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
 function fmtClock(s){const m=String(s||'').match(/(\d{2}):(\d{2})/);if(!m)return '—';let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return `${h}:${m[2]} ${ap}`}
@@ -65,6 +65,7 @@ function attNext(r){
   return[];
 }
 async function renderAttendance(){
+  const request=++_attendanceRequest;
   $('#content').innerHTML='<div class="card"><div class="card-empty">Loading attendance…</div></div>';
   try{
     const cycle=attCycleDates(attDate),start=cycle[0],end=cycle[13];
@@ -73,6 +74,7 @@ async function renderAttendance(){
       hasPermission('attendance.schedules_view')?apiFetch('schedules'):Promise.resolve(null),
     ]);
     const j=await ar.json(),sj=sr?await sr.json():{ok:true,rows:[]};
+    if(request!==_attendanceRequest||current!=='attendance')return;
     if(!j.ok)throw new Error(j.error||'Cannot load attendance');
     _schedCache=Object.fromEntries((sj.rows||[]).map(s=>[s.user_id,s]));
     const me=session()||{},day=dayOfWeek(attDate),week=schedWeek(attDate),byUser={};
@@ -123,7 +125,7 @@ async function renderAttendance(){
           <tr><th>Date</th><th>Week</th><th>Day</th><th>User</th><th>Role</th><th>Time In</th><th>L-Out</th><th>L-In</th><th>C-Out</th><th>C-In</th><th>Time Out</th><th>Status</th>${hasPermission('attendance.correct')?'<th>Action</th>':''}</tr>
           ${view.length?matrix:`<tr><td colspan="${hasPermission('attendance.correct')?13:12}" class="card-empty">No users found</td></tr>`}
         </table></div></div>`;
-  }catch(e){$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load attendance — ${esc(e.message)}</div></div>`}
+  }catch(e){if(request===_attendanceRequest&&current==='attendance')$('#content').innerHTML=`<div class="card"><div class="card-empty">Cannot load attendance — ${esc(e.message)}</div></div>`}
 }
 function attendanceInputValue(value){return value?String(value).replace(' ','T').slice(0,19):''}
 function attendanceCorrectionForm(userId,workDate){
