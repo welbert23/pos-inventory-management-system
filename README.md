@@ -107,7 +107,7 @@ These are the buttons shown in the sidebar:
 | `80-attendance.js` | Time in/out, schedules, and audited Superadmin attendance corrections |
 | `85-logs.js` | Activity Log |
 | `86-security.js` | Superadmin failed-login monitor and permanent IP blocking |
-| `90-reports.js` | Reports |
+| `90-reports.js` | Reports with selectable 1-day, 1-week, 30-day, and 12-month sales charts |
 | `95-users.js` | User management |
 | `96-modal.js` | Modal helpers |
 | `99-init.js` | Bootstrap, loaded last |
