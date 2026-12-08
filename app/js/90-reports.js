@@ -40,12 +40,12 @@ function renderReports(){
       <div class="kpi"><div class="icon" style="background:var(--grad-warm)"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4z M4 6l2-3h12l2 3"/></svg></div><div><b>${db.items.reduce((s,i)=>s+i.stock,0)}</b><br><small>Units in Stock</small></div></div>
       <div class="kpi"><div class="icon" style="background:linear-gradient(135deg,#7C3AED,#6D28D9)"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/></svg></div><div><b>PHP ${money0(invValue)}</b><br><small>Inventory Value</small></div></div>
     </div>
-    <div class="grid-2">
-      <div class="card"><h3>${chart.title}</h3><div class="chart">${chart.bins.map(d=>`<div class="bar" title="${esc(d.title+' · PHP '+money0(d.sum))}"><em></em><i style="height:${Math.max(3,(d.sum/maxDay)*100)}%"></i><span>${esc(d.label)}</span></div>`).join('')}</div></div>
+    <div class="card"><h3>${chart.title}</h3><div class="chart">${chart.bins.map(d=>`<div class="bar" title="${esc(d.title+' · PHP '+money0(d.sum))}"><em></em><i style="height:${Math.max(3,(d.sum/maxDay)*100)}%"></i><span>${esc(d.label)}</span></div>`).join('')}</div></div>
+    <div class="grid-2" style="margin-top:16px">
       <div class="card"><h3>Best Sellers This Month</h3>${best.length?best.map(([n,v],idx)=>`<div class="ls-row"><span class="pill mut" style="min-width:22px;justify-content:center">${idx+1}</span><b style="min-width:0;flex:1">${esc(n)}</b><div class="stk">${v.qty} sold</div><div class="stk"><b>PHP ${money0(v.sales)}</b></div></div>`).join(''):'<div class="card-empty">No data yet</div>'}</div>
-    </div>
-    <div class="card" style="margin-top:16px"><h3>Menu by Category</h3><table><tr><th>Category</th><th>Items</th><th>Units</th><th>Value</th><th>Share</th></tr>
-      ${topCat.map(c=>`<tr><td><b>${esc(c.cat)}</b></td><td class="num">${c.count}</td><td class="num">${c.stock}</td><td class="num"><b>PHP ${money0(c.value)}</b></td><td style="width:120px"><div class="ls-row" style="border:none;padding:0"><div class="bar" style="flex:1"><i style="width:${db.items.length?(c.count/db.items.length*100):0}%;background:var(--grad)"></i></div></div></td></tr>`).join('')}
-    </table></div>`;
+      <div class="card"><h3>Menu by Category</h3><table><tr><th>Category</th><th>Items</th><th>Units</th><th>Value</th><th>Share</th></tr>
+        ${topCat.map(c=>`<tr><td><b>${esc(c.cat)}</b></td><td class="num">${c.count}</td><td class="num">${c.stock}</td><td class="num"><b>PHP ${money0(c.value)}</b></td><td style="width:120px"><div class="ls-row" style="border:none;padding:0"><div class="bar" style="flex:1"><i style="width:${db.items.length?(c.count/db.items.length*100):0}%;background:var(--grad)"></i></div></div></td></tr>`).join('')}
+      </table></div>
+    </div>`;
 }
 
