@@ -2,7 +2,8 @@
    MODULE: 86-security.js
    superadmin failed-login monitor and IP blocking
    ============================================================ */
-let securityAttempts=[],securityBlocks=[],securityQuery='',securityServerNow=0,securityCurrentIp='';
+const SECURITY_ATTEMPT_PAGE_SIZE=200;
+let securityAttempts=[],securityBlocks=[],securityQuery='',securityServerNow=0,securityCurrentIp='',securityPage=0;
 
 function fmtSecurityTs(value){
   const seconds=Number(value);
@@ -20,6 +21,7 @@ async function renderSecurity(){
     if(!j.ok)throw new Error(j.error||'Cannot load security events');
     securityAttempts=Array.isArray(j.attempts)?j.attempts:[];
     securityBlocks=Array.isArray(j.blocks)?j.blocks:[];
+    securityPage=0;
     securityServerNow=Number(j.server_now)||Math.floor(Date.now()/1000);
     securityCurrentIp=String(j.client_ip||'');
     drawSecurity();
@@ -49,15 +51,23 @@ function drawSecurity(){
       </table></div>
     </div>
     <div class="card"><h3>Failed Login Attempts <span class="grow"></span><small id="securityCount"></small></h3>
-      <div class="msub">Shows up to 200 failed-login counters from the last 24 hours. A matching successful login clears its counter. Passwords are never shown or stored here.</div>
+      <div class="msub">Shows up to 10,000 failed-login counters from the last 24 hours, 200 per page. A matching successful login clears its counter. Passwords are never shown or stored here.</div>
       <div class="tbl-wrap tbl-compact"><table><thead><tr><th>Username</th><th>Source IP</th><th>Failures</th><th>First failure</th><th>Last failure</th><th>Status</th><th></th></tr></thead>
         <tbody id="securityRows"></tbody>
       </table></div>
+      <div class="toolrow" id="securityPager" style="justify-content:flex-end">
+        <small id="securityPageStatus"></small>
+        <button class="btn btn-ghost btn-sm" id="securityPrev">Previous</button>
+        <button class="btn btn-ghost btn-sm" id="securityNext">Next</button>
+      </div>
     </div>`;
   $('#securitySearch').addEventListener('input',event=>{
     securityQuery=event.target.value;
+    securityPage=0;
     renderSecurityRows();
   });
+  $('#securityPrev').addEventListener('click',()=>changeSecurityPage(-1));
+  $('#securityNext').addEventListener('click',()=>changeSecurityPage(1));
   renderSecurityRows();
 }
 
@@ -70,8 +80,16 @@ function renderSecurityRows(){
   const lockouts=$('#securityLockouts');
   lockouts.className=`pill ${lockedCount?'bad':'ok'}`;
   lockouts.textContent=`${lockedCount} active lockouts`;
-  $('#securityCount').textContent=`${rows.length} of ${securityAttempts.length} recent records`;
-  $('#securityRows').innerHTML=rows.length?rows.map(row=>{
+  const pageCount=Math.max(1,Math.ceil(rows.length/SECURITY_ATTEMPT_PAGE_SIZE));
+  securityPage=Math.min(securityPage,pageCount-1);
+  const start=securityPage*SECURITY_ATTEMPT_PAGE_SIZE;
+  const visibleRows=rows.slice(start,start+SECURITY_ATTEMPT_PAGE_SIZE);
+  $('#securityCount').textContent=rows.length?`Showing ${start+1}–${start+visibleRows.length} of ${rows.length} matching (${securityAttempts.length} recent)`:`0 of ${securityAttempts.length} recent records`;
+  $('#securityPageStatus').textContent=`Page ${securityPage+1} of ${pageCount}`;
+  $('#securityPager').style.display=pageCount>1?'flex':'none';
+  $('#securityPrev').disabled=securityPage===0;
+  $('#securityNext').disabled=securityPage>=pageCount-1;
+  $('#securityRows').innerHTML=visibleRows.length?visibleRows.map(row=>{
     const lockedUntil=Number(row.locked_until)||0;
     const active=lockedUntil>securityServerNow;
     const minutes=active?Math.ceil((lockedUntil-securityServerNow)/60):0;
@@ -79,6 +97,11 @@ function renderSecurityRows(){
     const action=row.ip===securityCurrentIp?'<span class="pill info">Current IP</span>':isBlocked?'<span class="pill bad">Blocked</span>':`<button class="btn btn-ghost btn-sm" onclick="selectSecurityIp(${jsq(row.ip)})">Block</button>`;
     return`<tr><td><b>${esc(row.username||'—')}</b></td><td class="num">${esc(row.ip||'—')}</td><td>${Number(row.fails)||0}</td><td style="white-space:nowrap">${esc(fmtSecurityTs(row.first_fail))}</td><td style="white-space:nowrap">${esc(fmtSecurityTs(row.last_fail))}</td><td><span class="pill ${active?'bad':'warn'}">${active?`LOCKED · ${minutes} min`:'Recent failures'}</span></td><td>${action}</td></tr>`;
   }).join(''):'<tr><td colspan="7" class="card-empty">No recent failed login attempts</td></tr>';
+}
+
+function changeSecurityPage(delta){
+  securityPage+=delta;
+  renderSecurityRows();
 }
 
 function selectSecurityIp(ip){
