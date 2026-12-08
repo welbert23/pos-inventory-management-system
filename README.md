@@ -82,7 +82,7 @@ These are the buttons shown in the sidebar:
 - Point of Sale
 - Inventory
 - Ingredients
-- Sales History
+- Sales History (shows the signed-in user's name)
 - Customers
 - Time In/Out
 - Reports

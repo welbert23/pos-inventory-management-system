@@ -21,15 +21,16 @@ const NAV=[
 const TITLES={dashboard:'Dashboard',pos:'Point of Sale',inventory:'Inventory',ingredients:'Ingredients',sales:'Sales History',customers:'Customers',attendance:'Time In/Out',reports:'Reports',users:'User Management',logs:'Activity Log',security:'Security'};
 let current='dashboard';
 function me(){return session()||{role:'cashier'}}
+function salesHistoryTitle(){const name=String(me().name||'').trim();return name?'Sales History — '+name:'Sales History'}
 function requireEdit(){if(!CAN.editStock(me().role)){toast('Read-only — no add/edit access');return false}return true}
 function requireDelete(){if(!CAN.deleteStock(me().role)){toast('Delete not allowed for your role');return false}return true}
 function renderNav(){
   const nav=$('#nav');
   nav.innerHTML=NAV.filter(n=>n.show()).map(n=>
-    `<div class="ni ${n.key===current?'active':''}" onclick="go('${n.key}')"><svg viewBox="0 0 24 24"><path d="${n.icon}"/></svg>${n.label}</div>`
+    `<div class="ni ${n.key===current?'active':''}" onclick="go('${n.key}')"><svg viewBox="0 0 24 24"><path d="${n.icon}"/></svg>${esc(n.key==='sales'?salesHistoryTitle():n.label)}</div>`
   ).join('');
 }
-function go(k){hideToast();if(k==='pos'&&!CAN.usePOS(me().role))k='dashboard';if(k==='reports'&&!CAN.viewReports(me().role))k='dashboard';if(k==='users'&&!CAN.manageUsers(me().role))k='dashboard';if(k==='logs'&&!CAN.viewReports(me().role))k='dashboard';if(k==='security'&&me().role!=='superadmin')k='dashboard';current=k;renderNav();$('#pageTitle').textContent=TITLES[k];
+function go(k){hideToast();if(k==='pos'&&!CAN.usePOS(me().role))k='dashboard';if(k==='reports'&&!CAN.viewReports(me().role))k='dashboard';if(k==='users'&&!CAN.manageUsers(me().role))k='dashboard';if(k==='logs'&&!CAN.viewReports(me().role))k='dashboard';if(k==='security'&&me().role!=='superadmin')k='dashboard';current=k;renderNav();$('#pageTitle').textContent=k==='sales'?salesHistoryTitle():TITLES[k];
   const fns={dashboard:renderDashboard,pos:renderPOS,inventory:renderInventory,ingredients:renderIngredients,sales:renderSales,customers:renderCustomers,attendance:renderAttendance,reports:renderReports,users:renderUsers,logs:renderLogs,security:renderSecurity};
   fns[k]();if(k==='pos')setTimeout(()=>$('#posSearch')?.focus(),60)}
 
