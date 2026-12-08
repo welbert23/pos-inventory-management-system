@@ -43,7 +43,7 @@ Local mode serves both the frontend and the API through XAMPP. Live mode publish
 | `audit` | Signed-in user | Writes one before/after activity row. |
 | `logs` | Superadmin, Client | Reads recent activity history. |
 | `security-login-attempts` | Superadmin | Reads recent failed-login counters, active lockouts, and IP blocks; never returns passwords. |
-| `security-block-ip` / `security-unblock-ip` | Superadmin | Blocks an IP from all POS API actions for 24 hours or removes an active block. |
+| `security-block-ip` / `security-unblock-ip` | Superadmin | Permanently blocks an IP from all POS API actions until a Superadmin removes the block. |
 | `schedules` / `schedule-save` | Read: signed-in user. Save: Superadmin, Client | Reads or writes the two-week schedule; only Cashier and Inventory users can be scheduled. |
 | `attendance` / `punch` | Signed-in user | Reads role-scoped attendance or records the caller's own time in/out. |
 
@@ -118,7 +118,7 @@ These are the buttons shown in the sidebar:
 
 - Database: `pos_inventory` in local MySQL.
 - Main tables: users, categories, meta, items, item_recipes, ingredients, customers, transactions, transaction_items, attendance, schedules, audit_log, login_attempts, ip_blocks, revoked_tokens.
-- Login is rate-limited. Superadmins can review recent failed-login counters and active lockouts in Security; successful login clears the matching counter. Superadmins can temporarily block an IP from all API actions for 24 hours and unblock it early. The current administrator IP cannot be blocked. This application-level block does not stop requests reaching the Cloudflare tunnel. Log out revokes the token server-side; password resets bump `token_epoch` to sign out other sessions.
+- Login is rate-limited. Superadmins can review recent failed-login counters and active lockouts in Security; successful login clears the matching counter. Superadmins can permanently block an IP from all API actions; access returns only after a Superadmin unblocks it. The current administrator IP cannot be blocked. This application-level block does not stop requests reaching the Cloudflare tunnel. Log out revokes the token server-side; password resets bump `token_epoch` to sign out other sessions.
 - `config.local.php`, `api-url.txt`, `api-urls.txt`, and logs stay in the private server; `live-url.txt` and `seed-url.txt` are generated under `POS-System\app\runtime` (gitignored); backups live in `POS-Backups`.
 - `file://` access is restricted to `login`, `logout`, `bootstrap`, `save`, `audit`, `cashier_sale` actions (not import-related).
 

@@ -35,8 +35,8 @@ function drawSecurity(){
       <div id="securityLockouts" class="pill ok">0 active lockouts</div>
       <div class="spacer"></div><button class="btn btn-ghost btn-sm" onclick="renderSecurity()">↻ Refresh</button>
     </div>
-    <div class="card"><h3>Temporary IP Block <span class="pill warn">24 hours</span></h3>
-      <div class="msub">Blocks all POS API requests from this IP for 24 hours. Shared network IPs affect every user behind that address. Your current IP cannot be blocked; this does not stop traffic from reaching Cloudflare.</div>
+    <div class="card"><h3>Permanent IP Block <span class="pill bad">Until unblocked</span></h3>
+      <div class="msub">Blocks all POS API requests from this IP until a Superadmin unblocks it. Shared network IPs affect every user behind that address. Your current IP cannot be blocked; this does not stop traffic from reaching Cloudflare.</div>
       <div class="toolrow">
         <div class="field" style="flex:0 1 260px;margin:0"><label>IPv4 or IPv6 address</label><input id="securityBlockIp" maxlength="45" placeholder="e.g. 203.0.113.10"></div>
         <div class="field" style="flex:1 1 300px;margin:0"><label>Reason (optional)</label><input id="securityBlockReason" maxlength="200" placeholder="Repeated failed login attempts"></div>
@@ -44,8 +44,8 @@ function drawSecurity(){
       </div>
     </div>
     <div class="card"><h3>Currently Blocked IPs <span class="grow"></span><small>${securityBlocks.length} active</small></h3>
-      <div class="tbl-wrap tbl-compact"><table><thead><tr><th>IP address</th><th>Reason</th><th>Blocked by</th><th>Expires</th><th></th></tr></thead>
-        <tbody>${securityBlocks.length?securityBlocks.map(block=>`<tr><td class="num">${esc(block.ip)}</td><td>${esc(block.reason||'—')}</td><td>${esc(block.created_by_username||block.created_by||'—')}</td><td style="white-space:nowrap">${esc(fmtSecurityTs(block.blocked_until))}</td><td><button class="btn btn-ghost btn-sm" onclick="unblockSecurityIp(${jsq(block.ip)})">Unblock</button></td></tr>`).join(''):'<tr><td colspan="5" class="card-empty">No active IP blocks</td></tr>'}</tbody>
+      <div class="tbl-wrap tbl-compact"><table><thead><tr><th>IP address</th><th>Reason</th><th>Blocked by</th><th>Block duration</th><th></th></tr></thead>
+        <tbody>${securityBlocks.length?securityBlocks.map(block=>`<tr><td class="num">${esc(block.ip)}</td><td>${esc(block.reason||'—')}</td><td>${esc(block.created_by_username||block.created_by||'—')}</td><td><span class="pill bad">${block.blocked_until===null?'Permanent':esc(fmtSecurityTs(block.blocked_until))}</span></td><td><button class="btn btn-ghost btn-sm" onclick="unblockSecurityIp(${jsq(block.ip)})">Unblock</button></td></tr>`).join(''):'<tr><td colspan="5" class="card-empty">No active IP blocks</td></tr>'}</tbody>
       </table></div>
     </div>
     <div class="card"><h3>Failed Login Attempts <span class="grow"></span><small id="securityCount"></small></h3>
@@ -95,8 +95,8 @@ function blockSecurityIp(){
   const reason=String($('#securityBlockReason').value||'').trim();
   if(!ip)return toast('Enter an IP address to block');
   if(ip===securityCurrentIp)return toast('You cannot block your current IP');
-  openModal(`<h3>Block this IP for 24 hours?</h3><div class="msub"><b>${esc(ip)}</b><br>${esc(reason||'Blocked by Superadmin')}<br>This blocks all POS API requests from this address. Other users sharing the same public IP will also be blocked.</div>
-    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="confirmSecurityBlock(${jsq(ip)},${jsq(reason)})">Block for 24 hours</button></div>`);
+  openModal(`<h3>Permanently block this IP?</h3><div class="msub"><b>${esc(ip)}</b><br>${esc(reason||'Blocked by Superadmin')}<br>This blocks all POS API requests from this address until a Superadmin manually unblocks it. Other users sharing the same public IP will also be blocked.</div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="confirmSecurityBlock(${jsq(ip)},${jsq(reason)})">Block permanently</button></div>`);
 }
 
 async function confirmSecurityBlock(ip,reason){
@@ -108,7 +108,7 @@ async function confirmSecurityBlock(ip,reason){
     $('#securityBlockIp').value='';
     $('#securityBlockReason').value='';
     await renderSecurity();
-    toast('IP blocked for 24 hours');
+    toast('IP blocked until a Superadmin unblocks it');
   }catch(e){
     closeModal();
     toast(e.message||'Could not block IP');
