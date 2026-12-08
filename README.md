@@ -42,6 +42,8 @@ Local mode serves both the frontend and the API through XAMPP. Live mode publish
 | `save` | Superadmin, Client, Inventory | Syncs the full snapshot in one transaction; user rows are ignored unless Superadmin. |
 | `audit` | Signed-in user | Writes one before/after activity row. |
 | `logs` | Superadmin, Client | Reads recent activity history. |
+| `security-login-attempts` | Superadmin | Reads recent failed-login counters, active lockouts, and IP blocks; never returns passwords. |
+| `security-block-ip` / `security-unblock-ip` | Superadmin | Blocks an IP from all POS API actions for 24 hours or removes an active block. |
 | `schedules` / `schedule-save` | Read: signed-in user. Save: Superadmin, Client | Reads or writes the two-week schedule; only Cashier and Inventory users can be scheduled. |
 | `attendance` / `punch` | Signed-in user | Reads role-scoped attendance or records the caller's own time in/out. |
 
@@ -65,7 +67,7 @@ Start/repair is handled by the private server launchers (`start-pos.bat`, `start
 
 | Role | Access |
 |---|---|
-| Superadmin | Everything, including Users, DB tools, and full audit history |
+| Superadmin | Everything, including Users, DB tools, full audit history, failed-login events, and IP blocks |
 | Client | POS, inventory, ingredients, customers, sales, reports, schedules; no Users or DB tools |
 | Cashier | POS checkout, sales history, customers, own time in/out; read-only catalog views |
 | Inventory | Add/edit items and ingredients; stock in, recipes; no delete and no POS |
@@ -86,6 +88,7 @@ These are the buttons shown in the sidebar:
 - Reports
 - Users
 - Activity Log
+- Security (Superadmin only; monitor failed logins and manage temporary IP blocks)
 
 ## Frontend modules
 
@@ -103,6 +106,7 @@ These are the buttons shown in the sidebar:
 | `70-customers.js` | Customers |
 | `80-attendance.js` | Time in/out and schedules |
 | `85-logs.js` | Activity Log |
+| `86-security.js` | Superadmin failed-login monitor and temporary IP blocking |
 | `90-reports.js` | Reports |
 | `95-users.js` | User management |
 | `96-modal.js` | Modal helpers |
@@ -113,8 +117,8 @@ These are the buttons shown in the sidebar:
 ## Data and security
 
 - Database: `pos_inventory` in local MySQL.
-- Main tables: users, categories, meta, items, item_recipes, ingredients, customers, transactions, transaction_items, attendance, schedules, audit_log, login_attempts, revoked_tokens.
-- Login is rate-limited. Log out revokes the token server-side; password resets bump `token_epoch` to sign out other sessions.
+- Main tables: users, categories, meta, items, item_recipes, ingredients, customers, transactions, transaction_items, attendance, schedules, audit_log, login_attempts, ip_blocks, revoked_tokens.
+- Login is rate-limited. Superadmins can review recent failed-login counters and active lockouts in Security; successful login clears the matching counter. Superadmins can temporarily block an IP from all API actions for 24 hours and unblock it early. The current administrator IP cannot be blocked. This application-level block does not stop requests reaching the Cloudflare tunnel. Log out revokes the token server-side; password resets bump `token_epoch` to sign out other sessions.
 - `config.local.php`, `api-url.txt`, `api-urls.txt`, and logs stay in the private server; `live-url.txt` and `seed-url.txt` are generated under `POS-System\app\runtime` (gitignored); backups live in `POS-Backups`.
 - `file://` access is restricted to `login`, `logout`, `bootstrap`, `save`, `audit`, `cashier_sale` actions (not import-related).
 

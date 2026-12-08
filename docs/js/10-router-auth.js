@@ -16,8 +16,9 @@ const NAV=[
   {key:'reports',label:'Reports',icon:'M4 20V10 M10 20V4 M16 20v-8 M22 20H2',show:()=>CAN.viewReports(me().role)},
   {key:'users',label:'Users',icon:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M19 8v6 M22 11h-6',show:()=>CAN.manageUsers(me().role)},
   {key:'logs',label:'Activity Log',icon:'M12 8v4l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',show:()=>CAN.viewReports(me().role)},
+  {key:'security',label:'Security',icon:'M12 3l8 3v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3z M9 12l2 2 4-4',show:()=>me().role==='superadmin'},
 ];
-const TITLES={dashboard:'Dashboard',pos:'Point of Sale',inventory:'Inventory',ingredients:'Ingredients',sales:'Sales History',customers:'Customers',attendance:'Time In/Out',reports:'Reports',users:'User Management',logs:'Activity Log'};
+const TITLES={dashboard:'Dashboard',pos:'Point of Sale',inventory:'Inventory',ingredients:'Ingredients',sales:'Sales History',customers:'Customers',attendance:'Time In/Out',reports:'Reports',users:'User Management',logs:'Activity Log',security:'Security'};
 let current='dashboard';
 function me(){return session()||{role:'cashier'}}
 function requireEdit(){if(!CAN.editStock(me().role)){toast('Read-only — no add/edit access');return false}return true}
@@ -28,8 +29,8 @@ function renderNav(){
     `<div class="ni ${n.key===current?'active':''}" onclick="go('${n.key}')"><svg viewBox="0 0 24 24"><path d="${n.icon}"/></svg>${n.label}</div>`
   ).join('');
 }
-function go(k){hideToast();if(k==='pos'&&!CAN.usePOS(me().role))k='dashboard';if(k==='reports'&&!CAN.viewReports(me().role))k='dashboard';if(k==='users'&&!CAN.manageUsers(me().role))k='dashboard';if(k==='logs'&&!CAN.viewReports(me().role))k='dashboard';current=k;renderNav();$('#pageTitle').textContent=TITLES[k];
-  const fns={dashboard:renderDashboard,pos:renderPOS,inventory:renderInventory,ingredients:renderIngredients,sales:renderSales,customers:renderCustomers,attendance:renderAttendance,reports:renderReports,users:renderUsers,logs:renderLogs};
+function go(k){hideToast();if(k==='pos'&&!CAN.usePOS(me().role))k='dashboard';if(k==='reports'&&!CAN.viewReports(me().role))k='dashboard';if(k==='users'&&!CAN.manageUsers(me().role))k='dashboard';if(k==='logs'&&!CAN.viewReports(me().role))k='dashboard';if(k==='security'&&me().role!=='superadmin')k='dashboard';current=k;renderNav();$('#pageTitle').textContent=TITLES[k];
+  const fns={dashboard:renderDashboard,pos:renderPOS,inventory:renderInventory,ingredients:renderIngredients,sales:renderSales,customers:renderCustomers,attendance:renderAttendance,reports:renderReports,users:renderUsers,logs:renderLogs,security:renderSecurity};
   fns[k]();if(k==='pos')setTimeout(()=>$('#posSearch')?.focus(),60)}
 
 /* --- auth --- */
