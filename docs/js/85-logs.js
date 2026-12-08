@@ -7,7 +7,6 @@
    ============================================================ */
 let _logsCache=[],logQ='',logFilter='All';
 const LOG_ACTION_FILTERS=['add','edit','delete','stock','sale','void','punch','category'];
-const LOG_ENTITY_FILTERS=[{value:'entity:attendance',label:'Attendance',entities:['attendance','schedule']}];
 const logActionKey=action=>String(action||'').trim().toLowerCase();
 function fmtLogTs(s){
   if(!s)return '';
@@ -24,15 +23,14 @@ async function renderLogs(){
     if(!j.ok)throw new Error(j.error||'Cannot load logs');
     _logsCache=j.logs||[];
     const actionFilters=[...new Set([...LOG_ACTION_FILTERS,..._logsCache.map(l=>logActionKey(l.action)).filter(Boolean)])];
-    const filters=[{value:'All',label:'All'},...actionFilters.map(action=>({value:action,label:action.replace(/_/g,' ').toUpperCase()})),...LOG_ENTITY_FILTERS];
-    const entityFilter=LOG_ENTITY_FILTERS.find(filter=>filter.value===logFilter);
-    const rows=_logsCache.filter(l=>(logFilter==='All'||(entityFilter?entityFilter.entities.includes(logActionKey(l.entity)):logActionKey(l.action)===logFilter))&&(!logQ||[l.actor_name,l.actor_username,l.entity,l.summary,l.action].some(v=>String(v||'').toLowerCase().includes(logQ))));
+    const filters=[{value:'All',label:'All'},...actionFilters.map(action=>({value:action,label:action.replace(/_/g,' ').toUpperCase()}))];
+    const rows=_logsCache.filter(l=>(logFilter==='All'||logActionKey(l.action)===logFilter)&&(!logQ||[l.actor_name,l.actor_username,l.entity,l.summary,l.action].some(v=>String(v||'').toLowerCase().includes(logQ))));
     const pc=a=>a==='delete'?'bad':a==='edit'?'info':a==='stock'?'ok':a==='void'?'warn':'mut';
     $('#content').innerHTML=`
-      <div class="toolrow">
-        <div class="search-wrap" style="flex:0 1 300px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Search user, module, action..." value="${esc(logQ)}" oninput="logQ=this.value.toLowerCase();renderLogs()"></div>
+      <div class="toolrow activity-log-tools">
+        <div class="search-wrap" style="flex:0 1 150px;min-width:130px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Search logs..." value="${esc(logQ)}" oninput="logQ=this.value.toLowerCase();renderLogs()"></div>
         ${filters.map(filter=>`<button type="button" class="cat-pill ${logFilter===filter.value?'active':''}" aria-pressed="${logFilter===filter.value}" onclick="logFilter='${filter.value}';renderLogs()">${filter.label}</button>`).join('')}
-        <div class="spacer"></div><button class="btn btn-ghost btn-sm" onclick="renderLogs()">↻ Refresh</button>
+        <div class="spacer"></div><button class="btn btn-ghost btn-sm activity-log-refresh" onclick="renderLogs()">↻ Refresh</button>
       </div>
       <div class="card"><h3>Activity Log <span class="grow"></span><small>${rows.length} entries</small></h3>
         <div class="tbl-wrap tbl-compact"><table><tr><th>When</th><th>User</th><th>Role</th><th>Action</th><th>Module</th><th>Details</th><th></th></tr>
