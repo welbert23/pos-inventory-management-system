@@ -363,11 +363,17 @@ tr:hover td{background:var(--brand-l)}
 }
 
 /* ============ REPORTS ============ */
-.chart{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:8px;overflow-x:auto}
-.chart .bar{flex:1;min-width:12px;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
-.chart .bar i{width:100%;max-width:46px;border-radius:var(--r);background:var(--brand);border:2px solid var(--ink);box-shadow:2px 2px 0 rgba(20,17,10,.3)}
-.chart .bar span{font-family:var(--font-m);font-size:9px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
-.chart .bar em{font-style:normal;font-family:var(--font-m);font-size:8px;color:var(--mut);font-weight:700}
+.sales-chart{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;overflow-x:auto}
+.sales-chart-axis{position:sticky;left:0;z-index:1;height:184px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-right:6px;background:var(--surface);font-family:var(--font-m);font-size:8px;color:var(--mut);white-space:nowrap}
+.sales-chart-main{min-width:calc(var(--day-count)*16px)}
+.sales-chart-plot{height:184px;display:grid;grid-template-columns:repeat(var(--day-count),minmax(0,1fr));gap:3px;background:linear-gradient(to bottom,var(--border2) 1px,transparent 1px);background-size:100% 25%;border-bottom:2px solid var(--ink)}
+.sales-chart-day{height:100%;min-width:0;display:flex;align-items:flex-end;justify-content:center;cursor:help}
+.sales-chart-day:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.sales-chart-day i{display:block;width:min(100%,36px);background:var(--brand);border:1.5px solid var(--ink);box-shadow:2px 2px 0 rgba(20,17,10,.24)}
+.sales-chart-day.is-zero i{display:none}
+.sales-chart-day:hover i,.sales-chart-day:focus-visible i{background:var(--ink);border-color:var(--brand)}
+.sales-chart-labels{display:grid;grid-template-columns:repeat(var(--day-count),minmax(0,1fr));gap:3px;margin-top:6px;text-align:center;font-family:var(--font-m);font-size:8px;font-weight:700;color:var(--mut)}
+.sales-chart-empty{padding:34px 12px;text-align:center;border:1px dashed var(--border2);color:var(--mut);font-family:var(--font-m);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 
 /* ============ MODAL ============ */
 .overlay{display:none;position:fixed;inset:0;background:rgba(20,17,10,.62);z-index:900;align-items:center;justify-content:center;padding:20px}
