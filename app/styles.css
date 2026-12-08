@@ -263,6 +263,11 @@ input:focus{outline:none}
 .cart-head .clear{margin-left:auto;font-family:var(--font-m);font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--brand);padding:2px 7px;border:2px solid var(--brand);transition:.1s}
 .cart-head .clear:hover{background:var(--danger);border-color:var(--ink);color:#fff}
 .cart-body{flex:none;overflow:visible;padding:6px 10px;display:flex;flex-direction:column}
+@media(min-width:1101px){
+  .cart{height:calc(100vh - 110px)}
+  .cart-head,.cart-foot{flex:none}
+  .cart-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
 .cart-empty{margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-family:var(--font-m);font-size:9.5px;padding:14px;text-transform:uppercase;letter-spacing:.1em;border:3px dashed var(--border2);width:100%}
 .cart-empty b{display:block;margin-bottom:4px;color:var(--ink);font-size:11px}
 .cart-empty:before{content:"(0)";display:block;font-family:var(--font-d);font-size:24px;color:var(--border2);margin-bottom:4px}
