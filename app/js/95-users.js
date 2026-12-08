@@ -17,7 +17,7 @@ function renderUsers(){
 function userForm(id){const db=load(),u=id?db.users.find(x=>x.id===id):null;
   openModal(`<h3>${u?'Edit':'Add'} User</h3><div class="msub">${u?'Update account':'Create user account'}</div>
     <div class="field"><label>Name *</label><input id="u_name" value="${esc(u?.name||'')}"></div>
-    <div class="row2"><div class="field"><label>Username *</label><input id="u_user" value="${esc(u?.username||'')}"></div><div class="field"><label>Password ${u?'(blank to keep)':'*'}</label><input id="u_pass" type="text"></div></div>
+    <div class="row2"><div class="field"><label>Username *</label><input id="u_user" value="${esc(u?.username||'')}"></div><div class="field"><label class="${u?'password-hint':''}">Password ${u?'(blank to keep)':'*'}</label><input id="u_pass" type="text"></div></div>
     <div class="field"><label>Role</label><select id="u_role" style="width:100%;padding:11px;border:1.5px solid var(--border);border-radius:11px;background:var(--surface);font-weight:700"><option value="superadmin" ${u?.role==='superadmin'?'selected':''}>Superadmin</option><option value="client" ${u?.role==='client'?'selected':''}>Client</option><option value="cashier" ${u?.role==='cashier'?'selected':''}>Cashier</option><option value="inventory" ${u?.role==='inventory'?'selected':''}>Inventory</option></select></div>
     <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveUser('${u?u.id:''}')">${u?'Save':'Add'}</button></div>`);
 }
