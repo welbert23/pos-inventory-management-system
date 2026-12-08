@@ -7,6 +7,7 @@
    ============================================================ */
 const USERS_PAGE_SIZE=200;
 let usersQ='',usersPage=1,usersPages=1,usersTotal=0,usersRows=[],_usersRequest=0,_usersSearchTimer=0;
+let _userRoleDraft=null;
 async function renderUsers(){
   const request=++_usersRequest,input=$('#usersSearch'),restoreFocus=input&&document.activeElement===input,cursor=restoreFocus?input.selectionStart:null;
   if(!$('#usersSearch'))$('#content').innerHTML='<div class="card"><div class="card-empty">Loading users…</div></div>';
@@ -43,14 +44,42 @@ function drawUsers(restoreFocus,cursor){
   if(restoreFocus){const next=$('#usersSearch');next?.focus();if(next&&cursor!==null)next.setSelectionRange(cursor,cursor)}
 }
 function changeUsersPage(delta){usersPage=Math.max(1,Math.min(usersPages,usersPage+delta));renderUsers()}
-function userForm(id){if(!requireAccess('users.manage'))return;const db=load(),u=id?db.users.find(x=>x.id===id):null;
+function userForm(id,draft){
+  if(!requireAccess('users.manage'))return;
+  if(!draft)_userRoleDraft=null;
+  const db=load(),u=id?db.users.find(x=>x.id===id):null;
   const roles=Array.isArray(db.roles)?db.roles:[];
   if(u&&!roles.some(role=>role.role_key===u.role))return toast('User role is not available');
+  const selectedRole=draft?.role||u?.role||roles[0]?.role_key||'';
+  let addRoleValue='__add_role__';
+  while(roles.some(role=>role.role_key===addRoleValue))addRoleValue+='_';
+  const canAddRole=hasPermission('roles.manage');
   openModal(`<h3>${u?'Edit':'Add'} User</h3><div class="msub">${u?'Update account':'Create user account'}</div>
-    <div class="field"><label>Name *</label><input id="u_name" value="${esc(u?.name||'')}"></div>
-    <div class="row2"><div class="field"><label>Username *</label><input id="u_user" value="${esc(u?.username||'')}"></div><div class="field"><label class="${u?'password-hint':''}">Password ${u?'(blank to keep)':'*'}</label><input id="u_pass" type="text"></div></div>
-    <div class="field"><label>Role</label><select id="u_role" style="width:100%;padding:11px;border:1.5px solid var(--border);border-radius:11px;background:var(--surface);font-weight:700">${roles.map(role=>`<option value="${esc(role.role_key)}" ${u?.role===role.role_key?'selected':''}>${esc(role.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Name *</label><input id="u_name" value="${esc(draft?.name||u?.name||'')}"></div>
+    <div class="row2"><div class="field"><label>Username *</label><input id="u_user" value="${esc(draft?.username||u?.username||'')}"></div><div class="field"><label class="${u?'password-hint':''}">Password ${u?'(blank to keep)':'*'}</label><input id="u_pass" type="text" value="${esc(draft?.password||'')}"></div></div>
+    <div class="field"><label>Role</label><select id="u_role" data-previous-role="${esc(selectedRole)}" onchange="handleUserRoleChange(this,${jsq(u?.id||'')},${jsq(addRoleValue)})" style="width:100%;padding:11px;border:1.5px solid var(--border);border-radius:11px;background:var(--surface);font-weight:700">${roles.map(role=>`<option value="${esc(role.role_key)}" ${selectedRole===role.role_key?'selected':''}>${esc(role.name)}</option>`).join('')}${canAddRole?`<option value="${esc(addRoleValue)}">+ Add Role</option>`:''}</select></div>
     <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveUser('${u?u.id:''}')">${u?'Save':'Add'}</button></div>`);
+}
+function handleUserRoleChange(select,id,addRoleValue){
+  if(select.value===addRoleValue){beginUserRoleCreation(id,select.dataset.previousRole||'');return}
+  select.dataset.previousRole=select.value;
+}
+function beginUserRoleCreation(id,selectedRole){
+  if(!requireAccess('roles.manage'))return;
+  _userRoleDraft={
+    id:id||'',
+    name:$('#u_name')?.value||'',
+    username:$('#u_user')?.value||'',
+    password:$('#u_pass')?.value||'',
+    role:selectedRole||$('#u_role')?.value||'',
+  };
+  roleForm('',true);
+}
+function returnFromRoleEditor(){
+  const draft=_userRoleDraft;
+  _userRoleDraft=null;
+  if(draft){userForm(draft.id,draft);return}
+  showRoles();
 }
 function saveUser(id){if(!requireAccess('users.manage'))return;const name=$('#u_name').value.trim(),usr=$('#u_user').value.trim(),pass=$('#u_pass').value,role=$('#u_role').value;if(!name||!usr)return toast('Name and username required');const db=load(),before=id?JSON.parse(JSON.stringify(db.users.find(x=>x.id===id)||{})):null;const clean=u=>u?Object.assign({},u,{password:'***'}):u;let uid2;
   if(id){const u=db.users.find(x=>x.id===id);if(db.users.some(x=>x.username.toLowerCase()===usr.toLowerCase()&&x.id!==id))return toast('Username taken');u.name=name;u.username=usr;u.role=role;if(pass)u.password=pass;uid2=u.id;
@@ -76,8 +105,9 @@ async function showRoles(){
     window._roleCatalog=data.catalog||{};
   }catch(error){toast(error.message||'Cannot load roles')}
 }
-async function roleForm(key){
+async function roleForm(key,returnToUser=false){
   if(!requireAccess('roles.manage'))return;
+  if(!returnToUser)_userRoleDraft=null;
   try{
     const data=await loadRoles(),role=(data.roles||[]).find(item=>item.role_key===key)||null;
     if(key&&!role)return toast('Role not found');
@@ -87,7 +117,7 @@ async function roleForm(key){
       const checked=role?.permissions?.includes('*')||role?.permissions?.includes(permission.key);
       return`<label style="display:flex;align-items:flex-start;gap:7px;font-size:12px;${isLocked?'opacity:.55':''}"><input type="checkbox" class="role-permission" value="${esc(permission.key)}" ${checked?'checked':''} ${isLocked?'disabled':''}><span>${esc(permission.label)}${isLocked?' (Superadmin only)':''}</span></label>`;
     }).join('')}</div></section>`).join('');
-    openModal(`<h3>${role?'Edit Role':'Create Role'}</h3><div class="msub">New custom roles start with no permissions.</div><div class="field"><label>Role name *</label><input id="r_name" maxlength="60" value="${esc(role?.name||'')}"></div><div style="max-height:52vh;overflow:auto">${groups}</div><div class="mfoot"><button class="btn btn-ghost" onclick="showRoles()">Back</button><button class="btn" onclick="saveRole('${esc(key)}')">Save Role</button></div>`,true);
+    openModal(`<h3>${role?'Edit Role':'Create Role'}</h3><div class="msub">New custom roles start with no permissions.</div><div class="field"><label>Role name *</label><input id="r_name" maxlength="60" value="${esc(role?.name||'')}"></div><div style="max-height:52vh;overflow:auto">${groups}</div><div class="mfoot"><button class="btn btn-ghost" onclick="${returnToUser?'returnFromRoleEditor()':'showRoles()'}">Back</button><button class="btn" onclick="saveRole('${esc(key)}')">Save Role</button></div>`,true);
   }catch(error){toast(error.message||'Cannot load role editor')}
 }
 async function saveRole(key){
@@ -98,7 +128,12 @@ async function saveRole(key){
   try{
     const response=await apiFetch('roles',{method:'POST',body:JSON.stringify({operation:'save',role_key:key,name,permissions})});
     const data=await response.json();if(!data.ok)throw new Error(data.error||'Cannot save role');
-    closeModal();await refreshRoleData();toast('Role saved');renderUsers();
+    closeModal();await refreshRoleData();toast('Role saved');
+    const draft=_userRoleDraft;
+    if(draft){
+      _userRoleDraft=null;
+      userForm(draft.id,Object.assign({},draft,{role:data.role?.role_key||draft.role}));
+    }else renderUsers();
   }catch(error){toast(error.message||'Cannot save role')}
 }
 function deleteRole(key){
