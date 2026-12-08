@@ -29,7 +29,7 @@ Local mode serves both the frontend and the API through XAMPP. Live mode publish
 | Delivery | Local mode uses the XAMPP URL. Live mode uses the GitHub Pages build plus the tunnel pool. The seed URL is only needed once per device to store the API URL list. |
 | Frontend | `00-api-url.js` and `00-core.js` resolve the API URL, attach the token, and call `apiFetch(action, payload)`. `99-init.js` runs `boot()`: show login without a token, otherwise call `bootstrap` and render the role-aware menu. |
 | Server | Private launchers start/repair MySQL and Apache. `api.php` loads the private config, verifies the HMAC token and role, then runs one SQL action. |
-| Database | MySQL is the source of truth. Bootstrap returns the full snapshot; writes update normalized tables inside a transaction. |
+| Database | MySQL is the source of truth. Bootstrap returns only small reference data; list endpoints return bounded pages and aggregates. |
 
 ### API actions
 
@@ -37,22 +37,30 @@ Local mode serves both the frontend and the API through XAMPP. Live mode publish
 |---|---|---|
 | `login` | Anyone with valid credentials | Rate-limited check; returns a signed 12-hour token. |
 | `logout` | Signed-in user | Revokes the current token. |
-| `bootstrap` | Signed-in user | Returns the full database snapshot for the UI. |
+| `bootstrap` | Signed-in user | Returns user and category reference data; large record sets are fetched separately. |
+| `records` | Role-scoped | Search and paginate items, ingredients, customers, users, and transactions. |
+| `records-save` | Superadmin, Client, Inventory (per table) | Applies bounded record upserts/deletions without replacing rows outside the submitted page. |
+| `stock-adjust` | Superadmin, Client, Inventory | Adds stock atomically so concurrent sales cannot be overwritten by stale list data. |
+| `records-export` / `sales-export` | Role-scoped | Streams complete CSV exports from MySQL, independent of the current page. |
 | `cashier_sale` | Superadmin, Client, Cashier | Atomic sale with FEFO ingredient deduction, transaction rows, and audit row. |
-| `save` | Superadmin, Client, Inventory | Syncs the full snapshot in one transaction; user rows are ignored unless Superadmin. |
+| `save` | Legacy compatibility; full replacement is Superadmin-only | Normal app edits use `records-save`; destructive replacement requires an explicit import flag. |
 | `audit` | Signed-in user | Writes one before/after activity row. |
 | `logs` | Superadmin, Client | Reads recent activity history. |
 | `security-login-attempts` | Superadmin | Reads recent failed-login counters, active lockouts, and IP blocks; never returns passwords. |
 | `security-block-ip` / `security-unblock-ip` | Superadmin | Permanently blocks an IP from all POS API actions until a Superadmin removes the block. |
 | `schedules` / `schedule-save` | Read: signed-in user. Save: Superadmin, Client | Reads or writes the two-week schedule; only Cashier and Inventory users can be scheduled. |
 | `attendance` / `punch` | Signed-in user | Reads role-scoped attendance or records the caller's own time in/out. |
+| `roles` | Superadmin | Lists roles and saves/deletes custom role definitions with permission grants. |
+| `archive-preview` / `archive-create` | `archive.export` | Counts and snapshots selected date-range records for archival. |
+| `archive-export` | `archive.export` | Downloads manifest-verified CSV files, split into Excel-compatible parts. |
+| `archive-export-ack` / `archive-purge` | `archive.export` + `archive.purge` / `archive.purge` | Confirms exact export counts and required CSV parts before resumable deletion. |
 
 ### Two common flows
 
-1. **Opening the app:** browser loads the static page → API URL list and token are resolved → `bootstrap` returns the MySQL snapshot → the router renders the Dashboard and only the menu buttons allowed for that role.
+1. **Opening the app:** browser loads the static page → API URL list and token are resolved → `bootstrap` returns small reference data → the router renders the Dashboard and fetches page-sized lists or server aggregates as needed.
 2. **Making a sale:** cart is confirmed → `cashier_sale` is posted → the API checks ingredient batches by nearest expiry, deducts stock, inserts the transaction and items, writes an audit row, and commits → the receipt and updated stock return to the browser.
 
-If the API is unreachable, edits are queued in `localStorage` and the status chip shows `DB offline — queued`. On the next app load or manual **↻ Reload DB**, `pushQueued()` replays the queued snapshot and then a fresh `bootstrap` reloads authoritative data; automatic reconnect posts `save` directly.
+If the API is unreachable, supported record edits are queued as per-record deltas in `localStorage` and the status chip shows `DB offline — queued`. On the next app load or manual **↻ Reload DB**, `pushQueued()` replays those deltas and then a fresh `bootstrap` reloads reference data. Paginated caches are not safe for a full-table import.
 
 ## Access
 
@@ -67,12 +75,16 @@ Start/repair is handled by the private server launchers (`start-pos.bat`, `start
 
 | Role | Access |
 |---|---|
-| Superadmin | Everything, including Users, DB tools, full audit history, failed-login events, and IP blocks |
-| Client | POS, inventory, ingredients, customers, sales, reports, schedules; no Users or DB tools |
-| Cashier | POS checkout, sales history, customers, own time in/out; read-only catalog views |
-| Inventory | Add/edit items and ingredients; stock in, recipes; no delete and no POS |
+| Superadmin | Everything, including Users/Roles, DB tools, full audit history, failed-login events, and IP blocks |
+| Client | Editable broad business access; no Users or DB tools |
+| Cashier | POS checkout, permitted sales/customer history, attendance, and read-only catalog views |
+| Inventory | Add/edit items and ingredients, stock adjustments, recipes, and permitted attendance; no delete and no POS |
 
-API actions are role-gated server-side by `api.php`; per-entity edit/delete buttons are also hidden in the frontend.
+Superadmin can edit the built-in role grants and create custom roles by permission category in Users. Custom roles start with no permissions; user/role administration remains Superadmin-only, and Superadmin access cannot be removed. The API checks each permission server-side; frontend controls are only a matching UX layer.
+
+## Historical data archive
+
+The Archive page can prepare CSV exports for sales (including sale items), activity, attendance, and security history over a selected date range. Each job records the exact selected rows and hashes; changed or missing records invalidate export/purge. Exports are split into parts of up to 100,000 rows. The user must download every part, confirm the displayed exact counts, and have both export and purge permission before deletion can begin. Purges run in resumable batches; sales and their line items are handled together. This is a manual archive workflow, not an automatic retention policy or a guarantee of physical disk-space reclamation.
 
 ## Main menu
 
@@ -88,7 +100,8 @@ These are the buttons shown in the sidebar:
 - Reports
 - Users
 - Activity Log
-- Security (Superadmin only; monitor failed logins and manage permanent IP blocks)
+- Security (permission-gated failed-login monitoring and IP blocking)
+- Archive (permission-gated historical export and purge)
 
 ## Frontend modules
 
@@ -108,8 +121,9 @@ These are the buttons shown in the sidebar:
 | `85-logs.js` | Activity Log |
 | `86-security.js` | Superadmin failed-login monitor and permanent IP blocking |
 | `90-reports.js` | Current-calendar-month sales report with daily chart, totals, and best sellers |
-| `95-users.js` | User management |
+| `95-users.js` | User and role management |
 | `96-modal.js` | Modal helpers |
+| `97-archive.js` | Historical CSV export and acknowledged, resumable purge |
 | `99-init.js` | Bootstrap, loaded last |
 
 `docs/` is generated from `app/` by `tools/build-pages.ps1`. Do not edit `docs/` by hand.
@@ -117,11 +131,11 @@ These are the buttons shown in the sidebar:
 ## Data and security
 
 - Database: `pos_inventory` in local MySQL.
-- Main tables: users, categories, meta, items, item_recipes, ingredients, customers, transactions, transaction_items, attendance, schedules, audit_log, login_attempts, ip_blocks, revoked_tokens.
+- Main tables: users, roles, role_permissions, categories, meta, items, item_recipes, ingredients, customers, transactions, transaction_items, attendance, schedules, audit_log, login_attempts, login_attempt_history, ip_blocks, revoked_tokens, archive_jobs, archive_job_rows.
 - Superadmins manage business data through the UI. Category renames update linked records and used categories cannot be deleted; schedules can be removed without deleting attendance history. Attendance corrections require a reason and are audited; attendance rows cannot be deleted. Sales remain POS-created and can be voided, not edited or deleted. Internal/security tables are not exposed as generic editable tables.
 - Login is rate-limited. Superadmins can review up to 10,000 failed-login counters from the last 24 hours in Security, paginated 200 per page; successful login clears the matching counter. Superadmins can permanently block an IP from all API actions; access returns only after a Superadmin unblocks it. The current administrator IP cannot be blocked. This application-level block does not stop requests reaching the Cloudflare tunnel. Log out revokes the token server-side; password resets bump `token_epoch` to sign out other sessions.
 - `config.local.php`, `api-url.txt`, `api-urls.txt`, and logs stay in the private server; `live-url.txt` and `seed-url.txt` are generated under `POS-System\app\runtime` (gitignored); backups live in `POS-Backups`.
-- `file://` access is restricted to `login`, `logout`, `bootstrap`, `save`, `audit`, `cashier_sale` actions (not import-related).
+- `file://` requests are rejected by default. If `allow_file_origin` is explicitly enabled, only the app's allowlisted actions are accepted; keep it disabled for normal operation.
 
 ## Glossary
 
@@ -145,16 +159,17 @@ Beginner and program terms used in this README and in the code:
 | `app/` | Source frontend folder. `docs/` is the generated GitHub Pages copy. |
 | `api.php` | The single private PHP endpoint and router for all API actions. |
 | `apiFetch()` | Frontend helper that calls `api.php?action=...` and attaches the token. |
-| `bootstrap` | Action that returns the full MySQL snapshot used to render the app. |
-| `save` | Action that syncs the full snapshot into MySQL in one transaction. |
+| `bootstrap` | Action that returns user/category reference data; large collections are loaded through paginated endpoints. |
+| `records-save` | Action that applies bounded upserts/deletes for changed records. |
+| `save` | Legacy full-database import action; destructive replacement requires an explicit Superadmin import. |
 | `cashier_sale` | Atomic sale action with FEFO ingredient deduction and audit write. |
 | `FEFO` | First-expiring, first-out: ingredient batches are consumed by nearest expiry first. |
 | `token` / `X-POS-Token` | Signed 12-hour credential sent with each request. |
 | `bcrypt` / `HMAC-SHA256` | Password hashing and token signing used by the private API. |
 | `token_epoch` | Per-user counter bumped on password reset to invalidate older sessions. |
 | `role gate` | Server-side `requireRole()` check; frontend buttons are hidden to match. |
-| `localStorage` | Browser storage for offline snapshot, token, URL list, and offline queue. |
-| `offline queue` | Snapshot saved locally when the API is unreachable, then replayed by `pushQueued()` after bootstrap. |
+| `localStorage` | Browser storage for token, URL list, a bounded offline cache, and queued record deltas. |
+| `offline queue` | Record-level changes saved locally when the API is unreachable, then replayed by `pushQueued()` after bootstrap. |
 | `seed URL` | One-time link carrying a comma-separated API URL list. |
 | `tunnel pool` | 3 short-lived Cloudflare HTTPS tunnels by default (configurable up to 5), with automatic fallback. |
 | `build-pages.ps1` | Script that copies `app/` to `docs/` and blanks the API config before publishing. |
