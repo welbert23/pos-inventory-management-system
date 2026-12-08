@@ -80,7 +80,7 @@ Start/repair is handled by the private server launchers (`start-pos.bat`, `start
 | Cashier | POS checkout, permitted sales/customer history, attendance, and read-only catalog views |
 | Inventory | Add/edit items and ingredients, stock adjustments, recipes, and permitted attendance; no delete and no POS |
 
-Superadmin can edit the built-in role grants and create custom roles by permission category in Users. Custom roles start with no permissions; user/role administration remains Superadmin-only, and Superadmin access cannot be removed. The API checks each permission server-side; frontend controls are only a matching UX layer.
+Superadmin can edit the built-in role grants and create custom roles by permission category from Users → Manage Roles or directly through + Add Role in the Add User role dropdown. Custom roles start with no permissions; user/role administration remains Superadmin-only, and Superadmin access cannot be removed. The API checks each permission server-side; frontend controls are only a matching UX layer.
 
 ## Historical data archive
 
