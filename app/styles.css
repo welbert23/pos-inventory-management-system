@@ -363,8 +363,8 @@ tr:hover td{background:var(--brand-l)}
 }
 
 /* ============ REPORTS ============ */
-.chart{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:8px;overflow-x:auto}
-.chart .bar{flex:1;min-width:26px;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.chart{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:8px;overflow-x:auto}
+.chart .bar{flex:1;min-width:12px;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
 .chart .bar i{width:100%;max-width:46px;border-radius:var(--r);background:var(--brand);border:2px solid var(--ink);box-shadow:2px 2px 0 rgba(20,17,10,.3)}
 .chart .bar span{font-family:var(--font-m);font-size:9px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
 .chart .bar em{font-style:normal;font-family:var(--font-m);font-size:8px;color:var(--mut);font-weight:700}
